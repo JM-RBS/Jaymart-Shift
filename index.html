@@ -1,177 +1,1446 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Jaymart Shift ตารางกะการทำงาน</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Jaymart Shift</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    // ⚠️ นำ URL ของ Google Apps Script Web App (/exec) ที่ Deploy แล้วมาวางตรงนี้
+    const GAS_API_URL = "PUT_YOUR_GAS_WEB_APP_EXEC_URL_HERE";
 
-<meta name="description" content="Jaymart Shift ตารางกะการทำงานพนักงาน">
-<meta name="theme-color" content="#0b1220">
-<meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex, nofollow">
+    const positionOrder = [
+      "Manager", "Sale_1", "Sale_2", "Apple Expert (ตัวแทนจำหน่าย Apple)",
+      "Promoter Samsung_1", "Promoter Samsung_2", "Promoter OPPO_1", "Promoter OPPO_2",
+      "Promoter Vivo_1", "Promoter Vivo_2", "Promoter Infinix_1", "Promoter Infinix_2",
+      "Promoter Xiaomi_1", "Promoter Xiaomi_2", "Promoter Realme_1", "Promoter Realme_2",
+      "Promoter Honor_1", "Promoter Honor_2", "Promoter Ais_1", "Promoter Ais_2"
+    ];
+  </script>
 
-<!-- Social preview -->
-<meta property="og:title" content="Jaymart Shift ตารางกะการทำงาน">
-<meta property="og:description" content="ระบบจัดการและเช็กตารางกะการทำงาน">
-<meta property="og:type" content="website">
+  <style>
+    :root { --bg-color: #F2F2F7; --card-bg: rgba(255, 255, 255, 0.94); --ios-blue: #007AFF; --text-main: #1C1C1E; --jm-red: #C8102E; }
+    * { font-family: 'Prompt', sans-serif !important; box-sizing: border-box; }
+    body { background-color: var(--bg-color); color: var(--text-main); margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-<!-- Favicon แบบ emoji (ไม่ต้องมีไฟล์รูป) -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
+    /* Login Overlay */
+    .auth-screen { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, #F2F2F7 0%, #E5E5EA 100%); }
+    .auth-card { background: white; border-radius: 24px; padding: 28px 24px; width: 100%; max-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+    .auth-logo { text-align: center; margin-bottom: 20px; }
+    .auth-logo .badge { display: inline-block; background: var(--jm-red); color: white; font-weight: 700; padding: 6px 14px; border-radius: 12px; font-size: 1.1rem; letter-spacing: 0.5px; }
+    .auth-logo p { margin: 8px 0 0; color: #666; font-size: 0.9rem; }
+    .auth-step { display: none; animation: fadeIn 0.25s ease; }
+    .auth-step.active { display: block; }
+    .auth-error { background: #FFEBEE; color: #C62828; padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; margin-bottom: 14px; display: none; border-left: 4px solid #FF5252; }
 
-<!-- PWA: เปิดจาก Home Screen แบบเต็มจอ -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Jaymart Shift">
+    /* Top Nav */
+    .nav-bar { background: rgba(255,255,255,0.92); backdrop-filter: blur(10px); padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 10px rgba(0,0,0,0.05); gap: 8px; flex-wrap: wrap; }
+    .nav-left { display: flex; align-items: center; gap: 8px; }
+    .nav-title { font-weight: 700; font-size: 1.05rem; color: var(--jm-red); }
+    .user-chip { font-size: 0.78rem; background: #F2F2F7; padding: 4px 10px; border-radius: 10px; color: #333; font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-chip.staff { background: #E8F5E9; color: #2E7D32; }
+    .nav-menu { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+    .btn-nav { background: #E5E5EA; color: #1C1C1E; border: none; padding: 8px 10px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 0.82rem; transition: 0.2s; }
+    .btn-nav.active { background: var(--ios-blue); color: white; }
+    .btn-logout { background: #FFE5E5; color: #C62828; border: none; padding: 8px 10px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 0.8rem; }
 
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+    .btn-alert { background: #FF3B30; color: white; border: none; padding: 8px 10px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 0.82rem; position: relative; }
+    .badge-num { background: white; color: #FF3B30; border-radius: 10px; padding: 1px 6px; font-size: 0.7rem; font-weight: bold; margin-left: 3px; display: none; }
 
-  html, body {
-    width: 100%;
-    height: 100%;
-    height: 100dvh;              /* กัน address bar บนมือถือบัง */
-    overflow: hidden;            /* ไม่มี scrollbar */
-    background: #ffffff;
-    -webkit-tap-highlight-color: transparent;
-    overscroll-behavior: none;
-  }
+    .view-section { display: none; padding: 16px; max-width: 1200px; margin: 0 auto; animation: fadeIn 0.3s ease; }
+    .view-section.active-view { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* กรอบครอบ iframe: ตัดส่วนเกิน (แถบ Google) ทิ้ง */
-  #frameWrap {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    border: 0;
-  }
+    .card { background: var(--card-bg); backdrop-filter: blur(20px); border-radius: 24px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); margin-bottom: 18px; }
+    .rule-box { background: #FFF3CD; color: #856404; padding: 16px; border-radius: 12px; font-size: 0.95rem; margin-bottom: 16px; border-left: 5px solid #FFC107; line-height: 1.6; }
 
-  /* สูงเกินจอ ~40px เพื่อดันแถบ "สร้างโดยผู้ใช้ Google Apps Script" ให้ตกขอบล่าง */
-  #appFrame {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: calc(100% + 40px);
-    height: calc(100dvh + 40px);
-    border: 0;
-    display: block;
-    background: #ffffff;
-  }
+    .top-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .month-picker-card { background: white; border: 1px solid #D1D1D6; border-radius: 12px; padding: 8px 14px; display: flex; align-items: center; width: fit-content; box-shadow: 0 2px 5px rgba(0,0,0,0.03); }
+    .month-picker-card input { border: none; font-size: 1.05rem; font-weight: 600; color: var(--ios-blue); background: transparent; outline: none; margin: 0; padding: 0; width: auto; }
 
-  /* ---------- Loading screen ---------- */
-  #loader {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    background: linear-gradient(160deg, #0b1220 0%, #1b2440 100%);
-    z-index: 9999;
-    opacity: 1;
-    transition: opacity .45s ease;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right)
-             env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
-  #loader.hide { opacity: 0; pointer-events: none; }
+    .view-toggle { display: flex; background: #E5E5EA; border-radius: 12px; padding: 3px; gap: 3px; }
+    .btn-toggle { border: none; background: transparent; padding: 7px 12px; border-radius: 9px; font-size: 0.85rem; font-weight: 600; color: #555; cursor: pointer; transition: 0.2s; }
+    .btn-toggle.active { background: white; color: var(--ios-blue); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
 
-  .calendar-icon {
-    font-size: 42px;
-    line-height: 1;
-    animation: pulse 1.5s ease-in-out infinite;
-  }
-  @keyframes pulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50%      { transform: scale(1.08); opacity: .8; }
-  }
+    .dashboard-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
+    .btn-control { background: #FFFFFF; color: #1C1C1E; border: 1px solid #D1D1D6; padding: 10px; border-radius: 12px; font-weight: 600; cursor: pointer; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: 0.2s; min-width: 70px; }
+    .btn-control:active { background: #E5E5EA; }
+    .btn-control span.icon { font-size: 1.2rem; }
+    .btn-control span.text { font-size: 0.75rem; }
 
-  .spinner {
-    width: 44px;
-    height: 44px;
-    border: 3px solid rgba(255, 255, 255, .18);
-    border-top-color: #e4002b;   /* สีแบรนด์ */
-    border-radius: 50%;
-    animation: spin .9s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
+    /* Horizontal Table */
+    .table-container { width: 100%; overflow: auto; border-radius: 16px; border: 1px solid #E5E5EA; background: white; scroll-behavior: smooth; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1000px; }
+    th, td { padding: 12px 10px; text-align: center; border-right: 1px solid #E5E5EA; border-bottom: 1px solid #E5E5EA; font-size: 0.95rem; white-space: nowrap; background: white; }
+    th { background: #F8F9FA; position: sticky; top: 0; z-index: 2; font-size: 0.95rem; }
+    td.staff-name { text-align: left; background: #F8F9FA; position: sticky; left: 0; z-index: 2; box-shadow: 2px 0 5px rgba(0,0,0,0.05); font-size: 0.9rem; white-space: normal; min-width: 150px; max-width: 180px; line-height: 1.4; }
+    th.corner-header { position: sticky; top: 0; left: 0; z-index: 3; background: #E9ECEF; }
+    .cell-box { padding: 7px 9px; border-radius: 8px; display: inline-block; width: 92%; font-size: 0.9rem; font-weight: 600; }
+    .current-day-col { background-color: #FFFDE7 !important; border-bottom: 3px solid #F57F17 !important; }
 
-  .loader-title {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Sarabun",
-                 "Noto Sans Thai", Roboto, sans-serif;
-    font-size: 17px;
-    font-weight: 700;
-    color: #ffffff;
-    letter-spacing: .3px;
-    text-align: center;
-  }
-  .loader-sub {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Sarabun",
-                 "Noto Sans Thai", Roboto, sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    color: rgba(255, 255, 255, .62);
-    letter-spacing: .2px;
-  }
-</style>
+    /* Calendar Grid View */
+    .cal-controls { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .cal-controls label { font-weight: 600; font-size: 0.92rem; color: #444; }
+    .cal-controls select { width: auto; flex: 1; min-width: 200px; margin-bottom: 0; padding: 10px 14px; font-size: 0.95rem; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-weekday { text-align: center; font-weight: 700; font-size: 0.85rem; color: #666; padding: 6px 0; background: #F8F9FA; border-radius: 8px; }
+    .cal-cell { min-height: 82px; border: 1px solid #E5E5EA; border-radius: 12px; padding: 6px; background: white; display: flex; flex-direction: column; justify-content: space-between; }
+    .cal-cell.empty { background: transparent; border: none; }
+    .cal-cell.today { border: 2px solid #F57F17; background: #FFFDE7; }
+    .cal-day-num { font-weight: 700; font-size: 0.88rem; color: #333; }
+    .cal-shift-badge { font-size: 0.72rem; font-weight: 600; padding: 4px 5px; border-radius: 7px; text-align: center; word-break: break-word; line-height: 1.25; margin-top: 4px; color: #1C1C1E; }
+    .cal-time { font-size: 0.65rem; color: #555; text-align: center; margin-top: 2px; }
+    @media (max-width: 600px) {
+      .cal-grid { gap: 4px; }
+      .cal-cell { min-height: 70px; padding: 4px; }
+      .cal-shift-badge { font-size: 0.65rem; padding: 3px; }
+    }
+
+    .day-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee; }
+    .day-row select { width: 62%; margin-bottom: 0; padding: 12px; }
+
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; justify-content: center; align-items: center; backdrop-filter: blur(5px); padding: 15px; }
+    .modal-content { background: white; padding: 24px; border-radius: 24px; width: 100%; max-width: 500px; text-align: center; max-height: 90vh; overflow-y: auto; }
+    .diff-box { border-radius: 16px; margin-bottom: 15px; font-size: 0.95rem; text-align: left; max-height: 260px; overflow-y: auto; padding: 10px; }
+
+    select, input[type="text"], input[type="tel"], input[type="password"], input[type="email"], input[type="date"], input[type="time"] { width: 100%; background: #FFFFFF; border: 1px solid #D1D1D6; border-radius: 14px; padding: 14px 16px; font-size: 1rem; margin-bottom: 14px; outline: none; box-sizing: border-box; font-family: inherit; }
+    input:focus, select:focus { border-color: #007AFF; }
+
+    .btn-full { width: 100%; background: var(--ios-blue); color: white; border: none; padding: 16px; border-radius: 16px; font-size: 1.08rem; font-weight: 600; cursor: pointer; margin-top: 8px; transition: 0.2s; }
+    .btn-full:disabled { background: #A1A1AA; cursor: not-allowed; }
+    .btn-text-back { background: none; border: none; color: var(--ios-blue); font-size: 0.95rem; font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 14px; display: inline-flex; align-items: center; gap: 5px; }
+
+    .cute-alert-red { background: #FFEBEE; border-left: 5px solid #FF5252; border-radius: 10px; padding: 12px; margin-bottom: 10px; color: #C62828; text-align: left; }
+
+    .set-row { display: flex; gap: 6px; margin-bottom: 12px; align-items: center; width: 100%; }
+    .set-row input { padding: 12px 8px; font-size: 0.95rem; border-radius: 8px; border: 1px solid #D1D1D6; margin: 0; flex: 1; min-width: 0; text-align: center; }
+    .set-row input[type="text"] { text-align: left; }
+    .btn-del-set { background: #FF3B30; color: white; border: none; border-radius: 8px; padding: 12px; cursor: pointer; flex: none; width: 45px; display: flex; align-items: center; justify-content: center; }
+    .btn-add-set { background: #E5E5EA; color: #1C1C1E; border: none; padding: 12px; border-radius: 10px; width: 100%; font-weight: bold; cursor: pointer; margin-bottom: 15px; }
+
+    .req-item { background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 1px solid #E5E5EA; display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; gap: 10px; }
+
+    #print-area { display: none; }
+    @media print {
+      .auth-screen, .nav-bar, .view-section, .modal-overlay { display: none !important; }
+      body { background: white !important; margin: 0 !important; padding: 0 !important; }
+      #print-area { display: block !important; width: 100%; color: black !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      @page { size: A4 portrait; margin: 18mm 5mm 5mm 5mm; }
+      .p-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #000; padding-bottom: 4px; margin-bottom: 8px; }
+      .p-header h1 { font-size: 15px; margin: 0; color: #000; font-weight: bold; }
+      .p-header p { font-size: 10px; margin: 0; color: #333; }
+      .p-rules { font-size: 9px; margin-bottom: 6px; color: #000; }
+      .p-legend { font-size: 9px; margin-bottom: 8px; color: #000; }
+      .p-badge { padding: 2px 4px; border: 1px solid #000; border-radius: 3px; font-weight: bold; margin-right: 4px; display: inline-block; }
+      .p-staff-box { display: flex; flex-wrap: wrap; font-size: 9px; border: 1px dashed #000; padding: 6px; border-radius: 4px; margin-bottom: 10px; }
+      .p-staff-title { width: 100%; font-weight: bold; border-bottom: 1px solid #ccc; padding-bottom: 2px; margin-bottom: 4px; color: #000; }
+      .p-staff-item { width: 33.33%; box-sizing: border-box; padding: 1px 0; color: #000; }
+      .p-table { width: 100%; border-collapse: collapse; margin-bottom: 35px; border: 1.5px solid #000; page-break-inside: avoid; }
+      .p-table th { border: 1px solid #000; padding: 3px 1px; background: #E5E5EA !important; font-size: 9.5px; text-align: center; color: #000; }
+      .p-table td { border: 1px solid #000; padding: 2px 1px; font-size: 8.5px; text-align: center; color: #000; height: 16px; }
+      .p-name-col { text-align: left !important; font-weight: bold; width: 18%; padding-left: 3px !important; }
+      .p-status-box { border: 1px solid #000; padding: 2px 0; font-weight: bold; border-radius: 3px; color: #000; margin: 0 auto; line-height: 1.1; width: 95%; white-space: nowrap; }
+    }
+  </style>
 </head>
 <body>
 
-  <!-- Loading screen -->
-  <div id="loader">
-    <div class="calendar-icon">📅</div>
-    <div class="spinner"></div>
-    <div class="loader-title">Jaymart Shift ตารางกะการทำงาน</div>
-    <div class="loader-sub">กำลังโหลดข้อมูลกะ…</div>
+<!-- ==================== AUTH SCREEN ==================== -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="badge">Jaymart Shift</div>
+      <p>ระบบลงตารางกะพนักงานสาขา</p>
+    </div>
+
+    <div id="authErrorBox" class="auth-error"></div>
+
+    <!-- Step 1: รหัสสาขา -->
+    <div id="authStepBranch" class="auth-step active">
+      <label style="font-weight:600; display:block; margin-bottom:6px;">🏢 รหัสสาขา</label>
+      <input type="text" id="authBranchInput" placeholder="กรอกรหัสสาขา" autocomplete="off" onkeydown="if(event.key==='Enter') submitBranchCode()">
+      <button class="btn-full" id="btnBranchNext" onclick="submitBranchCode()">ถัดไป</button>
+    </div>
+
+    <!-- Step 2: เลือกแบรนด์/ตำแหน่ง -->
+    <div id="authStepPosition" class="auth-step">
+      <button class="btn-text-back" onclick="backToBranch()">&#10094; เปลี่ยนรหัสสาขา</button>
+      <label style="font-weight:600; display:block; margin-bottom:6px;">👤 เลือกตำแหน่ง / แบรนด์ของท่าน</label>
+      <select id="authPositionSelect"><option value="">-- เลือกตำแหน่ง / แบรนด์ --</option></select>
+      <button class="btn-full" id="btnPosNext" onclick="submitPositionChoice()">ตรวจสอบสิทธิ์</button>
+    </div>
+
+    <!-- Step 3A: ยืนยันเบอร์โทร + ตั้ง PIN ครั้งแรก -->
+    <div id="authStepSetupPin" class="auth-step">
+      <button class="btn-text-back" onclick="backToPosition()">&#10094; เปลี่ยนตำแหน่ง</button>
+      <div style="background:#E3F2FD; padding:12px; border-radius:12px; margin-bottom:14px; font-size:0.9rem; color:#0D47A1;">
+        <strong>เข้าใช้งานครั้งแรก:</strong> <span id="setupUserLabel"></span><br>
+        กรุณายืนยันเบอร์โทรในระบบเพื่อตั้ง PIN ส่วนตัว (4–8 หลัก)
+      </div>
+      <label style="font-weight:600; display:block; margin-bottom:6px;">📱 เบอร์โทรศัพท์ที่ลงทะเบียน</label>
+      <input type="tel" id="authPhoneInput" placeholder="เช่น 0812345678" autocomplete="off">
+      <label style="font-weight:600; display:block; margin-bottom:6px;">🔐 ตั้ง PIN ใหม่ (4–8 หลัก)</label>
+      <input type="password" id="authNewPinInput" placeholder="4–8 หลัก" maxlength="8" autocomplete="new-password">
+      <label style="font-weight:600; display:block; margin-bottom:6px;">🔐 ยืนยัน PIN อีกครั้ง</label>
+      <input type="password" id="authConfirmPinInput" placeholder="กรอก PIN ซ้ำ" maxlength="8" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitSetupPin()">
+      <button class="btn-full" id="btnSetupPin" style="background:#34C759;" onclick="submitSetupPin()">ยืนยัน & ตั้ง PIN เข้าสู่ระบบ</button>
+    </div>
+
+    <!-- Step 3B: กรอก PIN เข้าสู่ระบบ -->
+    <div id="authStepLoginPin" class="auth-step">
+      <button class="btn-text-back" onclick="backToPosition()">&#10094; เปลี่ยนตำแหน่ง</button>
+      <div style="background:#F8F9FA; padding:12px; border-radius:12px; margin-bottom:14px; font-size:0.92rem; color:#333; text-align:center;">
+        <strong id="loginUserLabel"></strong>
+      </div>
+      <label style="font-weight:600; display:block; margin-bottom:6px;">🔑 กรอก PIN ของท่าน (4–8 หลัก)</label>
+      <input type="password" id="authPinInput" placeholder="กรอก PIN..." maxlength="8" autocomplete="new-password" style="text-align:center; font-size:1.3rem; letter-spacing:3px;" onkeydown="if(event.key==='Enter') submitLoginPin()">
+      <button class="btn-full" id="btnLoginPin" onclick="submitLoginPin()">เข้าสู่ระบบ</button>
+      <p style="font-size:0.8rem; color:#888; text-align:center; margin-top:12px;">ลืม PIN? ติดต่อ Manager / พนักงาน Jaymart เพื่อรีเซ็ต</p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="mainApp" style="display:none;">
+  <div class="nav-bar" id="mainNavBar">
+    <div class="nav-left">
+      <div class="nav-title">Jaymart</div>
+      <div id="userChip" class="user-chip"></div>
+    </div>
+    <div class="nav-menu">
+      <button class="btn-nav active" id="btnDash" onclick="showDashboard()">🏠 หน้าหลัก</button>
+      <button class="btn-alert" id="btnNotify" onclick="showNotifications()" style="display:none;">🔔 แจ้งเตือน <span id="notifyBadge" class="badge-num"></span></button>
+      <button class="btn-nav" id="btnEntry" onclick="showEntry()">📅 ตารางกะ</button>
+      <button class="btn-logout" onclick="logout()">ออก</button>
+    </div>
   </div>
 
-  <!-- App -->
-  <div id="frameWrap">
-    <iframe
-      id="appFrame"
-      src="https://script.google.com/macros/s/AKfycbxEeT88cp3HWwPwvo1VI8xo2l2dInsecLf0wi7IEmNAFdGdDN4OMMUGppLceaeg8LbE4g/exec?v=1"
-      title="Jaymart Shift ตารางกะการทำงาน"
-      allow="fullscreen; clipboard-read; clipboard-write; geolocation"
-      allowfullscreen
-      referrerpolicy="no-referrer"
-      scrolling="no"
-      frameborder="0"></iframe>
+  <div id="print-area"></div>
+
+  <div id="view-dashboard" class="view-section active-view">
+    <div class="top-toolbar">
+      <div class="month-picker-card">
+        <input type="month" id="dashMonth" onchange="loadDashboard()">
+      </div>
+      <div class="view-toggle">
+        <button class="btn-toggle active" id="btnModeTable" onclick="setDashboardView('table')">📋 แนวนอน</button>
+        <button class="btn-toggle" id="btnModeCalendar" onclick="setDashboardView('calendar')">📅 ปฏิทิน</button>
+      </div>
+    </div>
+
+    <div class="dashboard-controls">
+      <button class="btn-control" onclick="document.getElementById('balanceModal').style.display='flex'">
+        <span class="icon">📊</span><span class="text">เช็คกะ</span>
+      </button>
+      <button class="btn-control staff-only" style="display:none;" onclick="openSettingsEditor()">
+        <span class="icon">⚙️</span><span class="text">ตั้งค่ากะ</span>
+      </button>
+      <button class="btn-control staff-only" style="display:none;" onclick="openPinResetModal()">
+        <span class="icon">🔑</span><span class="text">รีเซ็ต PIN</span>
+      </button>
+      <button class="btn-control" onclick="generateTruePDF()">
+        <span class="icon">📥</span><span class="text">โหลด PDF</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="rule-box">
+        <strong>⚠️ กฎการลงตารางเวลา:</strong><br>
+        1. ลิงก์ปิดปกติวันที่ 5 (พนักงาน Jaymart สามารถแก้ไขได้ตลอด)<br>
+        2. <b>พนักงาน PC:</b> ห้ามหยุด ส-อา ยกเว้นลาป่วย<br>
+        3. สลับวันหยุด ต้องสลับกับคนที่หยุดประจำเท่านั้น<br>
+        4. 🔒 <b>วันและเวลาในอดีต จะไม่สามารถกดแก้ไขได้ (สำหรับ PC)</b>
+      </div>
+
+      <div id="dynamicLegendBox" style="display:flex; gap:10px; flex-wrap: wrap; margin-bottom: 15px; font-size: 0.9rem;"></div>
+      <div id="loadingMsg" style="text-align: center; color: #888; padding: 20px;">กำลังโหลดข้อมูล...</div>
+      <div class="table-container" id="dashTableContainer" style="display:none;"></div>
+      <div id="dashCalendarContainer" style="display:none;">
+        <div class="cal-controls">
+          <label>ดูตารางของ:</label>
+          <select id="calPersonSelect" onchange="renderCalendarView()"></select>
+        </div>
+        <div id="calGridMount"></div>
+      </div>
+    </div>
   </div>
+
+  <div id="view-entry" class="view-section">
+    <div style="max-width: 500px; margin: 0 auto;">
+      <div class="card" id="step1">
+        <h2 style="font-size: 1.35rem; margin-top:0;">ข้อมูลพนักงาน</h2>
+        <select id="positionSelect"><option value="">-- เลือกตำแหน่ง --</option></select>
+        <button class="btn-full" onclick="checkPosition()" id="btnCheck">ดึงข้อมูล</button>
+
+        <div id="profileForm" style="display:none; margin-top: 20px;">
+          <button class="btn-text-back" id="btnCancelProfile" onclick="cancelProfileSelect()">&#10094; ย้อนกลับ (เลือกตำแหน่งใหม่)</button>
+          <div id="empIdContainer" style="display:none; background:#E3F2FD; padding:15px; border-radius:12px; margin-bottom:15px; border:1px solid #90CAF9;">
+            <label style="color:#0D47A1; font-size:0.95rem; font-weight:600; margin-bottom:6px; display:block;">🔑 รหัสพนักงาน</label>
+            <input type="text" id="p_empId" placeholder="ระบุรหัสพนักงานของท่าน">
+          </div>
+          <label style="font-size:0.95rem; font-weight:600; color:#666; margin-bottom:6px; display:block;">ชื่อ</label><input type="text" id="p_name">
+          <label style="font-size:0.95rem; font-weight:600; color:#666; margin-bottom:6px; display:block;">สกุล</label><input type="text" id="p_surname">
+          <label style="font-size:0.95rem; font-weight:600; color:#666; margin-bottom:6px; display:block;">ชื่อเล่น</label><input type="text" id="p_nickname">
+          <label style="font-size:0.95rem; font-weight:600; color:#666; margin-bottom:6px; display:block;">เบอร์โทร</label><input type="tel" id="p_phone">
+          <label style="font-size:0.95rem; font-weight:600; color:#666; margin-bottom:6px; display:block;">วันหยุดประจำ</label>
+          <select id="p_restDay">
+            <option value="จันทร์">จันทร์</option><option value="อังคาร">อังคาร</option><option value="พุธ">พุธ</option>
+            <option value="พฤหัสบดี">พฤหัสบดี</option><option value="ศุกร์">ศุกร์</option><option value="เสาร์">เสาร์</option><option value="อาทิตย์">อาทิตย์</option>
+          </select>
+          <button class="btn-full" style="background:#34C759;" id="btnSaveProfile" onclick="saveProfile()">ยืนยัน & ไปลงกะ</button>
+        </div>
+      </div>
+
+      <div class="card" id="step2" style="display:none;">
+        <h2 style="font-size: 1.35rem; margin-top:0;">ลงตาราง <span id="staffNameDisplay" style="color:var(--ios-blue);"></span></h2>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; background: #F8F9FA; padding: 10px 14px; border-radius: 14px; border: 1px solid #D1D1D6;">
+          <button class="btn-text-back" onclick="goBackToStep1()" style="margin: 0; background: #E5E5EA; color: #1C1C1E; padding: 8px 14px; border-radius: 10px; font-size: 0.92rem;">&#10094; ย้อนกลับ</button>
+          <input type="month" id="entryMonth" onchange="fetchExistingCalendar()" style="margin: 0; font-size: 1.1rem; font-weight: bold; color: var(--ios-blue); background: transparent; padding: 0; width: auto; border: none;">
+        </div>
+        <div id="calendarContainer"></div>
+        <button class="btn-full" onclick="executeSave()" id="btnSaveSchedule" style="margin-top:20px; display:none;">บันทึกตาราง</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-notify" class="view-section">
+    <div class="card">
+      <h2 style="font-size: 1.35rem; margin-top:0;">🔔 คำขออนุมัติแก้ตาราง</h2>
+      <div id="reqListContainer">กำลังโหลดคำขอ...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<div class="modal-overlay" id="reasonModal">
+  <div class="modal-content">
+    <h3 style="color:#D81B60; margin-top:0;">📝 ระบุเหตุผลการหยุด</h3>
+    <p style="font-size:0.9rem; color:#666;">การหยุด ส-อา นอกเหนือจากข้อยกเว้น ต้องระบุเหตุผลและรอการอนุมัติ</p>
+    <input type="text" id="weekendReasonInput" placeholder="เช่น สลับวันหยุดกับ..." autocomplete="off">
+    <div style="display:flex; gap:10px; margin-top:15px;">
+      <button class="btn-full" style="background:#E5E5EA; color:black; margin-top:0;" onclick="cancelReasonModal()">ยกเลิก</button>
+      <button class="btn-full" style="background:#007AFF; margin-top:0;" onclick="confirmReasonModal()">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="trainingModal">
+  <div class="modal-content" style="text-align:left;">
+    <h3 style="color:#D81B60; margin-top:0; text-align:center;">🎓 ข้อมูลการฝึกอบรม</h3>
+    <label style="font-weight:bold; color:#333; margin-bottom:5px; display:block; font-size:0.95rem;">วันที่ไปอบรม:</label>
+    <input type="date" id="trainDate" autocomplete="off" style="margin-bottom:14px;">
+
+    <label style="font-weight:bold; color:#333; margin-bottom:5px; display:block; font-size:0.95rem;">ระยะเวลา (เริ่ม - จบ):</label>
+    <div style="display:flex; gap:10px; margin-bottom:14px;">
+      <input type="time" id="trainTimeIn" autocomplete="off" style="margin:0;">
+      <input type="time" id="trainTimeOut" autocomplete="off" style="margin:0;">
+    </div>
+
+    <label style="font-weight:bold; color:#333; margin-bottom:5px; display:block; font-size:0.95rem;">การแจ้งสาขา:</label>
+    <div style="margin-bottom:14px; background:#F8F9FA; padding:14px; border-radius:10px; border:1px solid #D1D1D6;">
+      <label style="display:block; margin-bottom:10px; font-weight:normal; cursor:pointer;"><input type="radio" name="trainInform" value="แจ้งให้ทราบเรียบร้อย" style="width:auto; margin:0 10px 0 0;" checked> แจ้งให้ทราบเรียบร้อย</label>
+      <label style="display:block; font-weight:normal; cursor:pointer;"><input type="radio" name="trainInform" value="ยังไม่แจ้ง" style="width:auto; margin:0 10px 0 0;"> ยังไม่แจ้ง</label>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:14px;">
+      <button class="btn-full" style="background:#E5E5EA; color:black; margin-top:0;" onclick="cancelTrainingModal()">ยกเลิก</button>
+      <button class="btn-full" style="background:#007AFF; margin-top:0;" onclick="confirmTrainingModal()">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="approvalModal">
+  <div class="modal-content">
+    <h3 style="color:#007AFF; font-size: 1.25rem; margin-top: 0;">🔒 ตรวจสอบการแก้ไข</h3>
+    <p style="font-size:0.95rem; color:#666; margin-bottom: 10px;">คำขอแก้ตารางของ <strong id="modalTarget" style="color:black;"></strong></p>
+    <div class="diff-box" id="diffContainer" style="border: 1px solid #D1D1D6; background: #F2F2F7;"></div>
+
+    <div style="display:flex; gap:10px; margin-top:15px;">
+      <button class="btn-full" id="btnRejectSubmit" style="background:#FF3B30; margin-top:0;" onclick="submitApproval('reject')">ไม่อนุมัติ</button>
+      <button class="btn-full" id="btnApproveSubmit" style="background:#34C759; margin-top:0;" onclick="submitApproval('approve')">อนุมัติ</button>
+    </div>
+    <button class="btn-full" style="background:#E5E5EA; color:#1C1C1E; margin-top:10px;" onclick="document.getElementById('approvalModal').style.display='none'">ปิด</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settingsEditorModal">
+  <div class="modal-content" style="max-width: 600px; text-align: left;">
+    <h3 style="color:#1C1C1E; margin-top:0;">⚙️ จัดการกะและวันลา</h3>
+    <p style="font-size:0.9rem; color:#666; margin-bottom:15px;">เพิ่มหรือลบตัวเลือกกะที่จะแสดงในแบบฟอร์ม</p>
+
+    <h4 style="border-bottom: 1px solid #ccc; padding-bottom:5px; margin-bottom:10px;">กะทำงาน (Work)</h4>
+    <div style="display:flex; gap:8px; font-size:0.85rem; color:#666; padding:0 5px; margin-bottom:5px;">
+       <div style="flex:1;">ชื่อกะ</div>
+       <div style="flex:1; text-align:center;">เข้า</div>
+       <div style="flex:1; text-align:center;">เลิก</div>
+       <div style="width:45px;"></div>
+    </div>
+    <div id="workSettingsContainer"></div>
+    <button class="btn-add-set" onclick="addSettingRow('work')">+ เพิ่มกะทำงาน</button>
+
+    <h4 style="border-bottom: 1px solid #ccc; padding-bottom:5px; margin-top:20px;">หยุด/ลา (Leave)</h4>
+    <div id="leaveSettingsContainer"></div>
+    <button class="btn-add-set" onclick="addSettingRow('leave')">+ เพิ่มวันหยุด/ลา</button>
+
+    <div style="display:flex; gap:10px; margin-top:20px;">
+      <button class="btn-full" style="background:#E5E5EA; color:black; margin-top:0;" onclick="document.getElementById('settingsEditorModal').style.display='none'">ยกเลิก</button>
+      <button id="btnSaveSettings" class="btn-full" style="background:#007AFF; margin-top:0;" onclick="previewSettingsSave()">บันทึกข้อมูล</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pinResetModal">
+  <div class="modal-content" style="text-align:left;">
+    <h3 style="color:#1C1C1E; margin-top:0; text-align:center;">🔑 รีเซ็ต PIN พนักงาน</h3>
+    <p style="font-size:0.88rem; color:#666; text-align:center;">เมื่อรีเซ็ตแล้ว เจ้าตัวจะต้องยืนยันเบอร์โทรและตั้ง PIN ใหม่ในครั้งถัดไป</p>
+    <div class="diff-box" id="pinResetList" style="padding:4px;">กำลังโหลดรายชื่อ...</div>
+    <button class="btn-full" style="background:#E5E5EA; color:#1C1C1E;" onclick="document.getElementById('pinResetModal').style.display='none'">ปิดหน้าต่าง</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="balanceModal">
+  <div class="modal-content">
+    <h3 style="color:#1C1C1E; font-size: 1.25rem; margin-top: 0;">📊 ตรวจสอบตารางกะ</h3>
+    <div class="diff-box" id="balanceContainer" style="padding:0;"></div>
+    <button class="btn-full" style="background:#E5E5EA; color:#1C1C1E;" onclick="document.getElementById('balanceModal').style.display='none'">ปิดหน้าต่าง</button>
+  </div>
+</div>
 
 <script>
-  (function () {
-    var loader = document.getElementById('loader');
-    var wrap   = document.getElementById('frameWrap');
-    var frame  = document.getElementById('appFrame');
-    var OVERLAP = 40;           // ระยะดันแถบ Google ให้ตกขอบล่าง
-    var done = false;
+  const SESSION_KEY = "jm_shift_session_v1";
+  let currentUser = null; // { position, isStaff, name, surname, nickname, restDay }
+  let sessionToken = null;
+  let authTempBranch = "";
+  let authTempPos = "";
 
-    function hideLoader() {
-      if (done) return;
-      done = true;
-      loader.classList.add('hide');
-      setTimeout(function () { loader.style.display = 'none'; }, 500);
+  window.cachedDashboardData = [];
+  let currentProfile = {};
+  let globalSettings = { work: [], leave: [] };
+  let currentSpecialDetails = {};
+  let currentEditDay = null;
+  let currentEditSelect = null;
+  let dashboardViewMode = "table"; // 'table' | 'calendar'
+  let badgeIntervalId = null;
+
+  const pastelWork = ['#FFF9C4', '#D1ECF1', '#D4EDDA', '#E2D1F9', '#FBE7C6'];
+  const pastelLeave = ['#FFCDD2', '#FFE0B2', '#F5F5F5', '#E1BEE7', '#C8E6C9'];
+  const approverRoles = ["Manager", "Sale_1", "Sale_2", "Apple Expert (ตัวแทนจำหน่าย Apple)"];
+
+  // ==========================================
+  // API Helper สำหรับคุยกับ GAS Web App
+  // ==========================================
+  async function callGasApi(action, payload = {}) {
+    if (!GAS_API_URL || GAS_API_URL.includes("PUT_YOUR_GAS")) {
+      throw new Error("กรุณาใส่ GAS_API_URL ในไฟล์ index.html ก่อนใช้งาน");
     }
+    const body = Object.assign({ action: action, sessionToken: sessionToken }, payload);
+    const res = await fetch(GAS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (data && data.authError) {
+      clearSessionAndShowAuth("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
+      throw new Error(data.msg || "Auth error");
+    }
+    return data;
+  }
 
-    frame.addEventListener('load', function () {
-      setTimeout(hideLoader, 400);   // หน่วงให้ app ข้างใน render เสร็จก่อน
+  // ==========================================
+  // Initialization & Session Restore
+  // ==========================================
+  window.onload = async function() {
+    let today = new Date();
+    let ym = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, '0');
+    document.getElementById("dashMonth").value = ym;
+    document.getElementById("entryMonth").value = ym;
+
+    const saved = localStorage.getItem(SESSION_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.token && parsed.exp && Date.now() < parsed.exp) {
+          sessionToken = parsed.token;
+          const res = await callGasApi("verifySession");
+          if (res.success) {
+            onLoginSuccess(res.user, res.settings, res.pendingCount, parsed.token, parsed.exp);
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn("Session restore failed:", e);
+      }
+    }
+    clearSessionAndShowAuth();
+  };
+
+  function showAuthError(msg) {
+    const box = document.getElementById("authErrorBox");
+    if (!msg) { box.style.display = "none"; return; }
+    box.innerText = msg;
+    box.style.display = "block";
+  }
+
+  function showAuthStep(stepId) {
+    showAuthError("");
+    document.querySelectorAll(".auth-step").forEach(el => el.classList.remove("active"));
+    document.getElementById(stepId).classList.add("active");
+  }
+
+  function clearSessionAndShowAuth(msg = "") {
+    sessionToken = null;
+    currentUser = null;
+    localStorage.removeItem(SESSION_KEY);
+    if (badgeIntervalId) { clearInterval(badgeIntervalId); badgeIntervalId = null; }
+    document.getElementById("mainApp").style.display = "none";
+    document.getElementById("authScreen").style.display = "flex";
+    showAuthStep("authStepBranch");
+    if (msg) showAuthError(msg);
+  }
+
+  function logout() {
+    if (confirm("ต้องการออกจากระบบหรือไม่?")) {
+      clearSessionAndShowAuth();
+    }
+  }
+
+  // ==========================================
+  // Auth Flow: Branch -> Position -> Phone/PIN
+  // ==========================================
+  async function submitBranchCode() {
+    const code = document.getElementById("authBranchInput").value.trim();
+    if (!code) return showAuthError("กรุณากรอกรหัสสาขา");
+    const btn = document.getElementById("btnBranchNext");
+    btn.disabled = true; btn.innerText = "⏳ กำลังตรวจสอบ...";
+    try {
+      const res = await callGasApi("getPositionsPublic", { branchCode: code });
+      if (!res.success) {
+        showAuthError(res.msg || "รหัสสาขาไม่ถูกต้อง");
+      } else {
+        authTempBranch = code;
+        const sel = document.getElementById("authPositionSelect");
+        sel.innerHTML = '<option value="">-- เลือกตำแหน่ง / แบรนด์ --</option>';
+        const sorted = (res.positions || []).slice().sort((a, b) => {
+          let iA = positionOrder.indexOf(a), iB = positionOrder.indexOf(b);
+          if (iA === -1) iA = 999; if (iB === -1) iB = 999;
+          return iA - iB;
+        });
+        sorted.forEach(p => sel.add(new Option(p, p)));
+        window.allBranchPositions = sorted;
+        showAuthStep("authStepPosition");
+      }
+    } catch (e) {
+      showAuthError("เชื่อมต่อไม่สำเร็จ: " + e.message);
+    } finally {
+      btn.disabled = false; btn.innerText = "ถัดไป";
+    }
+  }
+
+  function backToBranch() {
+    showAuthStep("authStepBranch");
+  }
+
+  function backToPosition() {
+    showAuthStep("authStepPosition");
+  }
+
+  async function submitPositionChoice() {
+    const pos = document.getElementById("authPositionSelect").value;
+    if (!pos) return showAuthError("กรุณาเลือกตำแหน่ง / แบรนด์ของท่าน");
+    const btn = document.getElementById("btnPosNext");
+    btn.disabled = true; btn.innerText = "⏳ กำลังตรวจสอบ...";
+    try {
+      const res = await callGasApi("checkAuthStatus", { branchCode: authTempBranch, position: pos });
+      if (!res.success) {
+        showAuthError(res.msg);
+      } else {
+        authTempPos = pos;
+        if (res.hasPin) {
+          document.getElementById("loginUserLabel").innerText = pos + (res.displayName && res.displayName !== pos ? " — " + res.displayName : "");
+          document.getElementById("authPinInput").value = "";
+          showAuthStep("authStepLoginPin");
+          setTimeout(() => document.getElementById("authPinInput").focus(), 100);
+        } else {
+          document.getElementById("setupUserLabel").innerText = pos;
+          document.getElementById("authPhoneInput").value = "";
+          document.getElementById("authNewPinInput").value = "";
+          document.getElementById("authConfirmPinInput").value = "";
+          showAuthStep("authStepSetupPin");
+          setTimeout(() => document.getElementById("authPhoneInput").focus(), 100);
+        }
+      }
+    } catch (e) {
+      showAuthError("เชื่อมต่อไม่สำเร็จ: " + e.message);
+    } finally {
+      btn.disabled = false; btn.innerText = "ตรวจสอบสิทธิ์";
+    }
+  }
+
+  async function submitSetupPin() {
+    const phone = document.getElementById("authPhoneInput").value.trim();
+    const p1 = document.getElementById("authNewPinInput").value.trim();
+    const p2 = document.getElementById("authConfirmPinInput").value.trim();
+    if (!phone) return showAuthError("กรุณากรอกเบอร์โทรศัพท์");
+    if (p1.length < 4 || p1.length > 8 || p1.includes(" ")) return showAuthError("PIN ต้องยาว 4–8 หลัก (ห้ามมีเว้นวรรค)");
+    if (p1 !== p2) return showAuthError("PIN ทั้งสองช่องไม่ตรงกัน");
+
+    const btn = document.getElementById("btnSetupPin");
+    btn.disabled = true; btn.innerText = "⏳ กำลังบันทึก...";
+    try {
+      const res = await callGasApi("setupPin", { branchCode: authTempBranch, position: authTempPos, phone: phone, pin: p1 });
+      if (!res.success) {
+        showAuthError(res.msg);
+      } else {
+        onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry);
+      }
+    } catch (e) {
+      showAuthError("เกิดข้อผิดพลาด: " + e.message);
+    } finally {
+      btn.disabled = false; btn.innerText = "ยืนยัน & ตั้ง PIN เข้าสู่ระบบ";
+    }
+  }
+
+  async function submitLoginPin() {
+    const pin = document.getElementById("authPinInput").value.trim();
+    if (!pin) return showAuthError("กรุณากรอก PIN");
+    const btn = document.getElementById("btnLoginPin");
+    btn.disabled = true; btn.innerText = "⏳ กำลังเข้าสู่ระบบ...";
+    try {
+      const res = await callGasApi("loginWithPin", { branchCode: authTempBranch, position: authTempPos, pin: pin });
+      if (!res.success) {
+        showAuthError(res.msg);
+        if (res.needSetup) {
+          setTimeout(() => submitPositionChoice(), 1200);
+        }
+      } else {
+        onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry);
+      }
+    } catch (e) {
+      showAuthError("เกิดข้อผิดพลาด: " + e.message);
+    } finally {
+      btn.disabled = false; btn.innerText = "เข้าสู่ระบบ";
+    }
+  }
+
+  function onLoginSuccess(user, settings, pendingCount, token, exp) {
+    currentUser = user;
+    sessionToken = token;
+    globalSettings = settings || { work: [], leave: [] };
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ token: token, exp: exp }));
+
+    document.getElementById("authScreen").style.display = "none";
+    document.getElementById("mainApp").style.display = "block";
+
+    // แสดงชื่อผู้ใช้งานและปรับปุ่มตามสิทธิ์
+    const chip = document.getElementById("userChip");
+    const shortPos = user.position.replace(" (ตัวแทนจำหน่าย Apple)", "").replace("Promoter ", "");
+    chip.innerText = (user.nickname ? user.nickname + " · " : "") + shortPos;
+    chip.className = "user-chip" + (user.isStaff ? " staff" : "");
+
+    document.getElementById("btnNotify").style.display = user.isStaff ? "inline-block" : "none";
+    document.querySelectorAll(".staff-only").forEach(el => {
+      el.style.display = user.isStaff ? "flex" : "none";
     });
 
-    setTimeout(hideLoader, 12000);   // กันเหนียว ถ้า onload ไม่ยิง
+    // ตั้งค่าตัวเลือกตำแหน่งในหน้าตารางกะ
+    populateEntryPositions();
 
-    // แก้ความสูงเพี้ยนตอนหมุนจอ / address bar ยุบ-ขยาย
-    function fixHeight() {
-      var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-      wrap.style.height  = h + 'px';
-      frame.style.height = (h + OVERLAP) + 'px';
+    renderLegend();
+    updateBadgeUI(pendingCount || 0);
+    if (user.isStaff && !badgeIntervalId) {
+      badgeIntervalId = setInterval(updateBadgeCount, 30000);
     }
-    window.addEventListener('resize', fixHeight);
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', fixHeight);
-    window.addEventListener('orientationchange', function () { setTimeout(fixHeight, 300); });
-    fixHeight();
+    showDashboard();
+  }
 
-    // กัน pinch-zoom / double-tap zoom บน iOS
-    document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-  })();
+  function populateEntryPositions() {
+    const sel = document.getElementById("positionSelect");
+    sel.innerHTML = '<option value="">-- เลือกตำแหน่ง --</option>';
+    if (currentUser.isStaff) {
+      const list = window.allBranchPositions || positionOrder;
+      list.forEach(p => sel.add(new Option(p, p)));
+      sel.disabled = false;
+      document.getElementById("btnCheck").style.display = "block";
+    } else {
+      sel.add(new Option(currentUser.position, currentUser.position));
+      sel.value = currentUser.position;
+      sel.disabled = true;
+    }
+  }
+
+  // ==========================================
+  // Dashboard & View Toggle (Table vs Calendar)
+  // ==========================================
+  function setDashboardView(mode) {
+    dashboardViewMode = mode;
+    document.getElementById("btnModeTable").classList.toggle("active", mode === "table");
+    document.getElementById("btnModeCalendar").classList.toggle("active", mode === "calendar");
+
+    if (!window.cachedDashboardData || window.cachedDashboardData.length === 0) return;
+
+    if (mode === "table") {
+      document.getElementById("dashCalendarContainer").style.display = "none";
+      document.getElementById("dashTableContainer").style.display = "block";
+      setTimeout(scrollToCurrentDay, 80);
+    } else {
+      document.getElementById("dashTableContainer").style.display = "none";
+      document.getElementById("dashCalendarContainer").style.display = "block";
+      populateCalendarPersonSelect();
+      renderCalendarView();
+    }
+  }
+
+  function populateCalendarPersonSelect() {
+    const sel = document.getElementById("calPersonSelect");
+    const prevVal = sel.value;
+    sel.innerHTML = "";
+    window.cachedDashboardData.forEach(s => {
+      const shortPos = s.position.replace(" (ตัวแทนจำหน่าย Apple)", "");
+      sel.add(new Option(`${s.name} (${shortPos})`, s.position));
+    });
+    if (prevVal && window.cachedDashboardData.some(s => s.position === prevVal)) {
+      sel.value = prevVal;
+    } else if (currentUser && window.cachedDashboardData.some(s => s.position === currentUser.position)) {
+      sel.value = currentUser.position;
+    }
+  }
+
+  function renderCalendarView() {
+    const mount = document.getElementById("calGridMount");
+    const pos = document.getElementById("calPersonSelect").value;
+    const staff = window.cachedDashboardData.find(s => s.position === pos);
+    if (!staff) {
+      mount.innerHTML = "<p style='text-align:center; color:#888;'>ไม่พบข้อมูลพนักงานในเดือนนี้</p>";
+      return;
+    }
+
+    const ym = document.getElementById("dashMonth").value.split("-");
+    const year = parseInt(ym[0], 10);
+    const month = parseInt(ym[1], 10);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const firstWeekday = new Date(year, month - 1, 1).getDay(); // 0=Sun
+
+    const today = new Date();
+    const isCurrentMonth = (year === today.getFullYear() && month === (today.getMonth() + 1));
+    const todayDate = today.getDate();
+
+    const weekdays = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+    let html = `<div class="cal-grid">`;
+    weekdays.forEach(w => { html += `<div class="cal-weekday">${w}</div>`; });
+
+    for (let e = 0; e < firstWeekday; e++) {
+      html += `<div class="cal-cell empty"></div>`;
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const status = staff.days[d - 1] || "";
+      const bg = getColorForStatus(status);
+      const isToday = (isCurrentMonth && d === todayDate);
+      let timeText = "";
+      if (status && globalSettings.work) {
+        const wObj = globalSettings.work.find(w => w.name === status);
+        if (wObj && (wObj.in || wObj.out)) {
+          timeText = `${wObj.in || ""}-${wObj.out || ""}`;
+        }
+      }
+
+      html += `<div class="cal-cell ${isToday ? 'today' : ''}">
+        <div class="cal-day-num">${d}</div>
+        <div>
+          ${status ? `<div class="cal-shift-badge" style="background:${bg};">${status}</div>` : `<div style="font-size:0.7rem; color:#ccc; text-align:center;">-</div>`}
+          ${timeText ? `<div class="cal-time">${timeText}</div>` : ''}
+        </div>
+      </div>`;
+    }
+    html += `</div>`;
+    mount.innerHTML = html;
+  }
+
+  // แก้บั๊กวันที่: เลื่อนไปวันที่ปัจจุบันเฉพาะเมื่อดูเดือน/ปีปัจจุบัน มิฉะนั้นเลื่อนไปวันที่ 1 (ซ้ายสุด)
+  function scrollToCurrentDay() {
+    const container = document.getElementById("dashTableContainer");
+    if (!container) return;
+    const ym = document.getElementById("dashMonth").value.split("-");
+    const selYear = parseInt(ym[0], 10);
+    const selMonth = parseInt(ym[1], 10);
+
+    const today = new Date();
+    const isCurrentMonth = (selYear === today.getFullYear() && selMonth === (today.getMonth() + 1));
+
+    const ths = document.querySelectorAll("#dashTableContainer th");
+    ths.forEach(th => th.classList.remove("current-day-col"));
+
+    if (!isCurrentMonth) {
+      container.scrollTo({ left: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const currentDayStr = today.getDate().toString();
+    let targetTh = null;
+    ths.forEach(th => {
+      const textLines = th.innerText.split('\n');
+      if (textLines.length > 1 && textLines[1].trim() === currentDayStr) {
+        targetTh = th;
+        th.classList.add("current-day-col");
+      }
+    });
+    if (targetTh) {
+      container.scrollTo({
+        left: targetTh.offsetLeft - (container.clientWidth / 2) + (targetTh.clientWidth / 2),
+        behavior: 'smooth'
+      });
+    }
+  }
+
+  function renderLegend() {
+    let box = document.getElementById('dynamicLegendBox');
+    let html = "";
+    if (globalSettings.leave) globalSettings.leave.forEach(l => { html += `<span class="cell-box" style="width:auto; background:${l.color}; color:#333;">${l.name}</span>`; });
+    if (globalSettings.work) globalSettings.work.forEach(w => { html += `<span class="cell-box" style="width:auto; background:${w.color}; color:#333;">${w.name}</span>`; });
+    box.innerHTML = html;
+  }
+
+  function getColorForStatus(statusStr) {
+    if (statusStr === "ERROR") return "#FFCDD2";
+    if (!globalSettings) return "transparent";
+    let found = globalSettings.work ? globalSettings.work.find(w => w.name === statusStr) : null;
+    if (found) return found.color;
+    found = globalSettings.leave ? globalSettings.leave.find(l => l.name === statusStr) : null;
+    if (found) return found.color;
+    return "transparent";
+  }
+
+  function resetNavButtons() {
+    document.getElementById("btnDash").classList.remove("active");
+    document.getElementById("btnEntry").classList.remove("active");
+  }
+
+  async function loadDashboard() {
+    document.getElementById("loadingMsg").innerHTML = "กำลังโหลดข้อมูลตาราง...";
+    document.getElementById("loadingMsg").style.display = "block";
+    document.getElementById("dashTableContainer").style.display = "none";
+    document.getElementById("dashCalendarContainer").style.display = "none";
+    const ym = document.getElementById("dashMonth").value.split("-");
+    try {
+      const res = await callGasApi("getDashboardData", { year: ym[0], month: ym[1] });
+      if (res.success) {
+        if (res.settings) { globalSettings = res.settings; renderLegend(); }
+        if (currentUser.isStaff) updateBadgeUI(res.pendingCount || 0);
+        renderDashboard(res.data);
+      } else {
+        document.getElementById("loadingMsg").innerHTML = res.msg || "โหลดข้อมูลไม่สำเร็จ";
+      }
+    } catch (e) {
+      document.getElementById("loadingMsg").innerHTML = "เกิดข้อผิดพลาดในการโหลดข้อมูล";
+    }
+  }
+
+  function showDashboard() {
+    resetNavButtons(); document.getElementById("btnDash").classList.add("active");
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
+    document.getElementById("view-dashboard").classList.add('active-view');
+    loadDashboard();
+  }
+
+  function showEntry() {
+    resetNavButtons(); document.getElementById("btnEntry").classList.add("active");
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
+    document.getElementById("view-entry").classList.add('active-view');
+
+    if (!currentUser.isStaff) {
+      // Promoter: ล็อกให้เห็นและแก้ไขได้เฉพาะของตัวเองเท่านั้น
+      document.getElementById("positionSelect").value = currentUser.position;
+      document.getElementById("positionSelect").disabled = true;
+      document.getElementById("btnCancelProfile").style.display = "none";
+      if (document.getElementById("step2").style.display !== "block") {
+        checkPosition();
+      }
+    } else {
+      document.getElementById("btnCancelProfile").style.display = "inline-flex";
+    }
+  }
+
+  async function showNotifications() {
+    if (!currentUser.isStaff) return;
+    resetNavButtons();
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
+    document.getElementById("view-notify").classList.add('active-view');
+    document.getElementById("reqListContainer").innerHTML = "กำลังโหลด...";
+    try {
+      const res = await callGasApi("getPendingRequests");
+      if (res.success) renderRequests(res.requests);
+      updateBadgeCount();
+    } catch (e) {
+      document.getElementById("reqListContainer").innerHTML = "<p style='color:red;'>โหลดคำขอไม่สำเร็จ</p>";
+    }
+  }
+
+  function updateBadgeUI(count) {
+    let badge = document.getElementById("notifyBadge");
+    if (count > 0) { badge.innerText = count; badge.style.display = "inline-block"; }
+    else { badge.style.display = "none"; }
+  }
+
+  async function updateBadgeCount() {
+    if (!currentUser || !currentUser.isStaff) return;
+    try {
+      const res = await callGasApi("verifySession");
+      if (res.success) updateBadgeUI(res.pendingCount || 0);
+    } catch (e) {}
+  }
+
+  function renderDashboard(dataArr) {
+    let ym = document.getElementById("dashMonth").value.split("-");
+    let daysInMonth = new Date(ym[0], ym[1], 0).getDate();
+    let dayNames = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+
+    let html = `<table><thead><tr><th class="corner-header">พนักงาน / วันที่</th>`;
+    for (let i = 1; i <= daysInMonth; i++) html += `<th>${dayNames[new Date(ym[0], ym[1] - 1, i).getDay()]}<br>${i}</th>`;
+    html += `</tr></thead><tbody>`;
+
+    if (!dataArr || dataArr.length === 0) {
+      document.getElementById("loadingMsg").innerHTML = "ไม่พบข้อมูลในเดือนนี้";
+      window.cachedDashboardData = [];
+      return;
+    }
+
+    dataArr.sort((a, b) => {
+      let indexA = positionOrder.indexOf(a.position); let indexB = positionOrder.indexOf(b.position);
+      if (indexA === -1) indexA = 999; if (indexB === -1) indexB = 999;
+      return indexA - indexB;
+    });
+
+    window.cachedDashboardData = dataArr;
+
+    let balanceWarnings = [];
+    let workTypes = (globalSettings && globalSettings.work) ? globalSettings.work.map(w => w.name) : [];
+    let leaveTypes = (globalSettings && globalSettings.leave) ? globalSettings.leave.map(l => l.name) : [];
+    let isThreeShifts = (workTypes.length >= 3);
+
+    for (let d = 0; d < daysInMonth; d++) {
+      let coreWorkers = { total: 0, leaves: 0, works: {} };
+      workTypes.forEach(wt => coreWorkers.works[wt] = 0);
+
+      dataArr.forEach((staff) => {
+        let isCore = approverRoles.some(role => staff.position.includes(role));
+        if (isCore) {
+          let status = staff.days[d] || "";
+          coreWorkers.total++;
+          if (leaveTypes.includes(status)) coreWorkers.leaves++;
+          else if (workTypes.includes(status)) coreWorkers.works[status]++;
+        }
+      });
+
+      if (coreWorkers.total > 0) {
+        let dayStr = dayNames[new Date(ym[0], ym[1] - 1, d + 1).getDay()];
+        let dayPrefix = `<strong>วันที่ ${d + 1} (${dayStr}):</strong>`;
+
+        if (coreWorkers.total - coreWorkers.leaves > 0) {
+          workTypes.forEach(wt => { if (coreWorkers.works[wt] === 0) balanceWarnings.push(`<div class="cute-alert-red">${dayPrefix}<br>⚠️ ขาดพนักงานกะ <b>${wt}</b></div>`); });
+        }
+        if (isThreeShifts && coreWorkers.leaves >= 1) {
+          let middleShiftName = workTypes[1];
+          if (coreWorkers.works[middleShiftName] > 0) balanceWarnings.push(`<div class="cute-alert-red">${dayPrefix}<br>⚠️ มีคนหยุด <b>ห้ามเข้ากะกลาง (${middleShiftName})</b></div>`);
+        }
+      }
+    }
+
+    dataArr.forEach(staff => {
+      let shortPos = staff.position.replace(" (ตัวแทนจำหน่าย Apple)", "");
+      html += `<tr><td class="staff-name"><span style="font-weight:700;">${staff.name}</span><br><small style="color:#888;">${shortPos}</small></td>`;
+      for (let i = 0; i < daysInMonth; i++) {
+        let status = staff.days[i] || "";
+        let bg = getColorForStatus(status);
+        let txtClass = (status === "ERROR") ? "color:red; text-decoration:line-through;" : "";
+        html += `<td><span class="cell-box" style="background:${bg}; ${txtClass}">${status}</span></td>`;
+      }
+      html += `</tr>`;
+    });
+    html += `</tbody></table>`;
+
+    document.getElementById("dashTableContainer").innerHTML = html;
+    document.getElementById("loadingMsg").style.display = "none";
+
+    setDashboardView(dashboardViewMode);
+
+    let box = document.getElementById("balanceContainer");
+    if (balanceWarnings.length > 0) box.innerHTML = balanceWarnings.join("");
+    else box.innerHTML = `<div style="text-align:center; padding:20px; color:#2E7D32; font-weight:bold; font-size:1.1rem;">ตรวจสอบตารางกะเรียบร้อย<br>ไม่มีจุดที่ต้องแก้ไข ✅</div>`;
+  }
+
+  // ==========================================
+  // Entry / Profile / Schedule Form
+  // ==========================================
+  async function checkPosition() {
+    let pos = document.getElementById("positionSelect").value;
+    if (!pos) return alert("เลือกตำแหน่งด้วยครับ");
+    let btn = document.getElementById("btnCheck");
+    btn.innerText = "⏳ กำลังตรวจสอบ...";
+    btn.disabled = true;
+
+    try {
+      const apiRes = await callGasApi("getStaffProfile", { position: pos });
+      btn.style.display = "none";
+      btn.disabled = false;
+      document.getElementById("positionSelect").disabled = true;
+      document.getElementById("profileForm").style.display = "block";
+      currentProfile.position = pos;
+      currentSpecialDetails = {};
+
+      let isCore = approverRoles.some(r => pos.includes(r));
+      document.getElementById("empIdContainer").style.display = isCore ? "block" : "none";
+
+      const res = apiRes.profile || {};
+      if (res.found) {
+        document.getElementById("p_empId").value = res.empId || "";
+        document.getElementById("p_name").value = res.name;
+        document.getElementById("p_surname").value = res.surname;
+        document.getElementById("p_nickname").value = res.nickname;
+        document.getElementById("p_phone").value = res.phone;
+        document.getElementById("p_restDay").value = res.restDay;
+      }
+    } catch (e) {
+      alert("เกิดข้อผิดพลาด: " + e.message);
+      btn.disabled = false;
+      btn.innerText = "ดึงข้อมูล";
+    }
+  }
+
+  function cancelProfileSelect() {
+    if (!currentUser.isStaff) return;
+    document.getElementById("positionSelect").disabled = false;
+    document.getElementById("btnCheck").style.display = "block";
+    document.getElementById("btnCheck").innerText = "ดึงข้อมูล";
+    document.getElementById("profileForm").style.display = "none";
+    currentProfile = {};
+  }
+
+  async function saveProfile() {
+    let pos = currentProfile.position;
+    let empId = document.getElementById("p_empId").value;
+    let isCore = approverRoles.some(r => pos.includes(r));
+    if (isCore && empId.trim() === "") return alert("กรุณาระบุรหัสพนักงานของท่าน");
+
+    currentProfile.empId = empId;
+    currentProfile.name = document.getElementById("p_name").value;
+    currentProfile.surname = document.getElementById("p_surname").value;
+    currentProfile.nickname = document.getElementById("p_nickname").value;
+    currentProfile.phone = document.getElementById("p_phone").value;
+    currentProfile.restDay = document.getElementById("p_restDay").value;
+
+    const btn = document.getElementById("btnSaveProfile");
+    btn.disabled = true; btn.innerText = "⏳ กำลังบันทึก...";
+    try {
+      await callGasApi("saveStaffProfile", { profile: currentProfile });
+      document.getElementById("staffNameDisplay").innerText = currentProfile.nickname ? `(${currentProfile.nickname})` : `(${pos})`;
+      document.getElementById("step1").style.display = "none";
+      document.getElementById("step2").style.display = "block";
+      fetchExistingCalendar();
+    } catch (e) {
+      alert("บันทึกข้อมูลส่วนตัวไม่สำเร็จ: " + e.message);
+    } finally {
+      btn.disabled = false; btn.innerText = "ยืนยัน & ไปลงกะ";
+    }
+  }
+
+  function goBackToStep1() {
+    document.getElementById("step2").style.display = "none";
+    document.getElementById("step1").style.display = "block";
+  }
+
+  async function fetchExistingCalendar() {
+    let ym = document.getElementById("entryMonth").value.split("-");
+    if (!ym[0]) return;
+    document.getElementById("calendarContainer").innerHTML = "<p style='text-align:center;'>⏳ กำลังเช็คข้อมูลตารางเดิม...</p>";
+    document.getElementById("btnSaveSchedule").style.display = "none";
+    currentSpecialDetails = {};
+
+    try {
+      const res = await callGasApi("getExistingSchedule", { year: ym[0], month: ym[1], position: currentProfile.position });
+      renderCalendarForm(ym[0], ym[1], res.schedule || {});
+    } catch (e) {
+      document.getElementById("calendarContainer").innerHTML = "<p style='color:red; text-align:center;'>โหลดข้อมูลไม่สำเร็จ</p>";
+    }
+  }
+
+  function renderCalendarForm(yearStr, monthStr, existingSchedule) {
+    let year = parseInt(yearStr); let month = parseInt(monthStr);
+    let daysInMonth = new Date(year, month, 0).getDate();
+    let container = document.getElementById("calendarContainer"); container.innerHTML = "";
+
+    let dayNames = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+    let daysMap = { "อาทิตย์": 0, "จันทร์": 1, "อังคาร": 2, "พุธ": 3, "พฤหัสบดี": 4, "ศุกร์": 5, "เสาร์": 6 };
+    let targetRestDay = daysMap[currentProfile.restDay];
+    let today = new Date(); today.setHours(0, 0, 0, 0);
+
+    let opts = `<optgroup label="-- กะทำงาน --">`;
+    if (!globalSettings || !globalSettings.work || globalSettings.work.length === 0) {
+      opts += `<option value="เข้ากะเช้า 10.00น.">เข้ากะเช้า 10.00น.</option>`;
+    } else {
+      globalSettings.work.forEach(w => opts += `<option value="${w.name}">${w.name}</option>`);
+    }
+    opts += `</optgroup><optgroup label="-- วันหยุด / การลา --">`;
+    if (!globalSettings || !globalSettings.leave || globalSettings.leave.length === 0) {
+      opts += `<option value="หยุดประจำสัปดาห์">หยุดประจำสัปดาห์</option>`;
+    } else {
+      globalSettings.leave.forEach(l => opts += `<option value="${l.name}">${l.name}</option>`);
+    }
+    opts += `</optgroup>`;
+
+    const isUnlocked = !!(currentUser && currentUser.isStaff);
+
+    for (let i = 1; i <= daysInMonth; i++) {
+      let targetDate = new Date(year, month - 1, i);
+      let d = targetDate.getDay();
+
+      let defSel = (d === targetRestDay && globalSettings.leave && globalSettings.leave.length > 0) ? globalSettings.leave[0].name : (globalSettings.work && globalSettings.work.length > 0 ? globalSettings.work[0].name : "เข้ากะเช้า 10.00น.");
+      if (existingSchedule && existingSchedule["day_" + i]) defSel = existingSchedule["day_" + i];
+
+      let isPast = (!isUnlocked && targetDate < today);
+      let disableAttr = isPast ? "disabled" : "";
+      let curOpts = opts.replace(`value="${defSel}"`, `value="${defSel}" selected`);
+
+      container.innerHTML += `<div class="day-row"><div style="width: 38%; font-size: 0.95rem;"><span style="font-weight:700;">${dayNames[d]}</span> ที่ ${i}</div>
+          <select id="day_${i}" data-day="${d}" onchange="validateSelect(this)" ${disableAttr}>${curOpts}</select></div>`;
+    }
+
+    for (let i = 1; i <= daysInMonth; i++) validateSelect(document.getElementById("day_" + i), true);
+    document.getElementById("btnSaveSchedule").style.display = "block";
+  }
+
+  function validateSelect(sel, isInit = false) {
+    let val = sel.value; let dayOfWeek = parseInt(sel.getAttribute("data-day"));
+    let dayNum = sel.id.split("_")[1];
+
+    if (!isInit) delete currentSpecialDetails[dayNum];
+
+    // พนักงาน Jaymart ปลดล็อกกฎทุกอย่าง
+    if (currentUser && currentUser.isStaff) {
+      sel.style.backgroundColor = getColorForStatus(val);
+      return;
+    }
+
+    let isPC = !approverRoles.some(r => currentProfile.position.includes(r));
+    let isLeave = globalSettings.leave ? globalSettings.leave.some(l => l.name === val) : false;
+    const exemptLeaves = ["ลาป่วย", "ลาคลอดบุตร", "ลาเพื่อทำหมัน", "ลาเพื่อรับราชการทหาร", "งานบังคับคดี/ศาล"];
+
+    if (val === "ลาเพื่อฝึกอบรม" && !isInit) {
+      currentEditDay = dayNum; currentEditSelect = sel;
+      document.getElementById("trainDate").value = "";
+      document.getElementById("trainTimeIn").value = "";
+      document.getElementById("trainTimeOut").value = "";
+      document.querySelector('input[name="trainInform"][value="แจ้งให้ทราบเรียบร้อย"]').checked = true;
+      document.getElementById("trainingModal").style.display = "flex";
+    }
+    else if (isPC && (dayOfWeek === 0 || dayOfWeek === 6) && isLeave) {
+      if (!exemptLeaves.includes(val) && !isInit) {
+        currentEditDay = dayNum; currentEditSelect = sel;
+        document.getElementById("weekendReasonInput").value = "";
+        document.getElementById("reasonModal").style.display = "flex";
+      }
+    }
+    sel.style.backgroundColor = getColorForStatus(val);
+  }
+
+  function cancelReasonModal() {
+    document.getElementById("reasonModal").style.display = "none";
+    let def = (globalSettings.work && globalSettings.work.length > 0) ? globalSettings.work[0].name : "เข้ากะเช้า 10.00น.";
+    currentEditSelect.value = def;
+    currentEditSelect.style.backgroundColor = getColorForStatus(def);
+    delete currentSpecialDetails[currentEditDay];
+  }
+
+  function confirmReasonModal() {
+    let reason = document.getElementById("weekendReasonInput").value;
+    if (!reason) return alert("กรุณาระบุเหตุผลในการหยุดเสาร์-อาทิตย์");
+    currentSpecialDetails[currentEditDay] = { type: 'reason', text: reason };
+    document.getElementById("reasonModal").style.display = "none";
+  }
+
+  function cancelTrainingModal() {
+    document.getElementById("trainingModal").style.display = "none";
+    let def = (globalSettings.work && globalSettings.work.length > 0) ? globalSettings.work[0].name : "เข้ากะเช้า 10.00น.";
+    currentEditSelect.value = def;
+    currentEditSelect.style.backgroundColor = getColorForStatus(def);
+    delete currentSpecialDetails[currentEditDay];
+  }
+
+  function confirmTrainingModal() {
+    let d = document.getElementById("trainDate").value;
+    let tIn = document.getElementById("trainTimeIn").value;
+    let tOut = document.getElementById("trainTimeOut").value;
+    let inf = document.querySelector('input[name="trainInform"]:checked').value;
+    if (!d || !tIn || !tOut) return alert("กรุณาระบุข้อมูลให้ครบถ้วน");
+
+    let dateParts = d.split("-");
+    let displayDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
+
+    currentSpecialDetails[currentEditDay] = { type: 'training', date: displayDate, duration: `${tIn} - ${tOut}`, informed: inf };
+    document.getElementById("trainingModal").style.display = "none";
+  }
+
+  async function executeSave() {
+    let btn = document.getElementById("btnSaveSchedule");
+    btn.innerText = "⏳ กำลังบันทึกข้อมูล...";
+    btn.disabled = true;
+
+    let ym = document.getElementById("entryMonth").value.split("-");
+    let daysInMonth = new Date(ym[0], ym[1], 0).getDate();
+    let scheduleData = {};
+    for (let i = 1; i <= daysInMonth; i++) scheduleData["day_" + i] = document.getElementById("day_" + i).value;
+
+    let nickStr = currentProfile.nickname ? ` (${currentProfile.nickname})` : "";
+    let fullN = `${currentProfile.name} ${currentProfile.surname}${nickStr}`;
+    let forcePending = Object.keys(currentSpecialDetails).length > 0;
+
+    let payload = {
+      year: ym[0], month: ym[1], position: currentProfile.position, fullName: fullN,
+      schedule: scheduleData, specialDetails: currentSpecialDetails, forcePending: forcePending
+    };
+
+    try {
+      const res = await callGasApi("saveScheduleRecord", { payload: payload });
+      alert(res.msg);
+      if (res.success) {
+        updateBadgeCount();
+        document.getElementById("step1").style.display = "block";
+        document.getElementById("step2").style.display = "none";
+        if (currentUser.isStaff) {
+          document.getElementById("positionSelect").value = "";
+          document.getElementById("positionSelect").disabled = false;
+          document.getElementById("btnCheck").style.display = "block";
+          document.getElementById("btnCheck").innerText = "ดึงข้อมูล";
+          document.getElementById("profileForm").style.display = "none";
+          currentProfile = {};
+        }
+        currentSpecialDetails = {};
+        showDashboard();
+      }
+    } catch (e) {
+      alert("ข้อผิดพลาด: " + e.message);
+    } finally {
+      btn.innerText = "บันทึกตาราง";
+      btn.disabled = false;
+    }
+  }
+
+  // ==========================================
+  // Approvals / Settings / Reset PIN (Staff Only)
+  // ==========================================
+  function renderRequests(reqs) {
+    let box = document.getElementById("reqListContainer");
+    if (!reqs || reqs.length === 0) return box.innerHTML = "<p style='text-align:center; color:#888; font-size:1.05rem;'>ไม่มีคำขอค้างอยู่</p>";
+    let html = "";
+    reqs.forEach(r => {
+      let shortPosReq = r.position.replace(" (ตัวแทนจำหน่าย Apple)", "");
+      html += `<div class="req-item"><div><strong style="font-size:1.05rem;">${shortPosReq}</strong><br><span style="font-size:0.88rem; color:#666;">เดือน: ${r.month}/${r.year} | เวลาส่ง: ${r.time}</span></div>
+        <button class="btn-nav active" style="font-size:0.9rem; padding: 10px 14px; flex:none;" onclick="openApprovalModal('${r.id}', '${shortPosReq} (${r.name})')">ตรวจสอบ</button></div>`;
+    });
+    box.innerHTML = html;
+  }
+
+  let activeRequestId = null;
+  async function openApprovalModal(id, targetName) {
+    activeRequestId = id;
+    document.getElementById("modalTarget").innerText = targetName;
+    document.getElementById("diffContainer").innerHTML = "<p style='text-align:center; color:#888;'>⏳ กำลังเปรียบเทียบข้อมูล...</p>";
+    document.getElementById("approvalModal").style.display = "flex";
+
+    try {
+      const apiRes = await callGasApi("getScheduleDiff", { id: id });
+      const res = apiRes.diff || {};
+      if (res.error) return document.getElementById("diffContainer").innerHTML = `<p style="color:red;">${res.error}</p>`;
+      let html = "";
+      if (res.isNew) html = `<p style="color:#28a745; font-weight:bold; text-align:center; margin:0;">📝 เป็นการลงตารางใหม่ทั้งหมดในเดือนนี้</p>`;
+      else if (!res.changes || res.changes.length === 0) html = `<p style="color:#666; text-align:center; margin:0;">ไม่มีการเปลี่ยนแปลงจากตารางเดิม</p>`;
+      else {
+        res.changes.forEach(c => {
+          let oVal = c.oldVal.replace("(10:00)", "10.00น.").replace("(11:00)", "11.00น.");
+          let nVal = c.newVal.replace("(10:00)", "10.00น.").replace("(11:00)", "11.00น.");
+          let detailHtml = "";
+          if (c.detail) {
+            if (c.detail.type === 'reason') detailHtml = `<div style="color:#D81B60; font-size:0.85rem; margin-top:4px;"><b>📝 เหตุผล:</b> ${c.detail.text}</div>`;
+            else if (c.detail.type === 'training') detailHtml = `<div style="color:#D81B60; font-size:0.85rem; margin-top:4px;"><b>🎓 อบรม:</b> ${c.detail.date} | เริ่ม ${c.detail.duration}<br><b>การแจ้ง:</b> ${c.detail.informed}</div>`;
+          }
+          html += `<div style="margin-bottom: 8px; border-bottom: 1px dashed #CCC; padding-bottom: 8px;"><strong>วันที่ ${c.day}:</strong> <span style="color:#888; text-decoration:line-through;">${oVal}</span> ➡️ <span style="color:var(--ios-blue); font-weight:bold;">${nVal}</span>${detailHtml}</div>`;
+        });
+      }
+      document.getElementById("diffContainer").innerHTML = html;
+    } catch (e) {
+      document.getElementById("diffContainer").innerHTML = `<p style="color:red;">เกิดข้อผิดพลาด: ${e.message}</p>`;
+    }
+  }
+
+  async function submitApproval(decision) {
+    let btnApp = document.getElementById('btnApproveSubmit');
+    let btnRej = document.getElementById('btnRejectSubmit');
+    btnApp.disabled = true; btnRej.disabled = true;
+    btnApp.innerText = "⏳ กำลังบันทึก...";
+
+    try {
+      const res = await callGasApi("processApproval", { id: activeRequestId, decision: decision });
+      alert(res.msg);
+      document.getElementById("approvalModal").style.display = "none";
+      showNotifications();
+    } catch (e) {
+      alert("❌ ข้อผิดพลาด: " + e.message);
+    } finally {
+      btnApp.innerText = "อนุมัติ";
+      btnApp.disabled = false; btnRej.disabled = false;
+    }
+  }
+
+  function openSettingsEditor() {
+    if (!currentUser || !currentUser.isStaff) return;
+    document.getElementById('settingsEditorModal').style.display = 'flex';
+    renderSettingsForms();
+  }
+
+  function renderSettingsForms() {
+    let wBox = document.getElementById('workSettingsContainer'); wBox.innerHTML = "";
+    if (globalSettings && globalSettings.work) {
+      globalSettings.work.forEach((w) => {
+        wBox.innerHTML += `<div class="set-row"><input type="text" value="${w.name}" placeholder="ชื่อกะ"><input type="time" value="${w.in || ''}"><input type="time" value="${w.out || ''}"><button class="btn-del-set" onclick="this.parentElement.remove()">🗑️</button></div>`;
+      });
+    }
+    let lBox = document.getElementById('leaveSettingsContainer'); lBox.innerHTML = "";
+    if (globalSettings && globalSettings.leave) {
+      globalSettings.leave.forEach((l) => {
+        lBox.innerHTML += `<div class="set-row"><input type="text" value="${l.name}" placeholder="ชื่อวันลา"><button class="btn-del-set" onclick="this.parentElement.remove()">🗑️</button></div>`;
+      });
+    }
+  }
+
+  function addSettingRow(type) {
+    let container = document.getElementById(type === 'work' ? 'workSettingsContainer' : 'leaveSettingsContainer');
+    let div = document.createElement('div'); div.className = 'set-row';
+    if (type === 'work') div.innerHTML = `<input type="text" placeholder="ชื่อกะ"><input type="time"><input type="time"><button class="btn-del-set" onclick="this.parentElement.remove()">🗑️</button>`;
+    else div.innerHTML = `<input type="text" placeholder="ชื่อวันลา"><button class="btn-del-set" onclick="this.parentElement.remove()">🗑️</button>`;
+    container.appendChild(div);
+  }
+
+  async function previewSettingsSave() {
+    let btn = document.getElementById('btnSaveSettings'); btn.innerText = "⏳ กำลังบันทึก..."; btn.disabled = true;
+    try {
+      let newWork = []; let wRows = document.querySelectorAll('#workSettingsContainer .set-row');
+      for (let i = 0; i < wRows.length; i++) {
+        let inputs = wRows[i].querySelectorAll('input');
+        if (inputs.length >= 3 && inputs[0].value.trim() !== "") {
+          let n = inputs[0].value.trim(); let oldObj = (globalSettings && globalSettings.work) ? globalSettings.work.find(w => w.name === n) : null;
+          let assignColor = oldObj ? oldObj.color : pastelWork[i % pastelWork.length]; if (i === 0) assignColor = '#FFF9C4';
+          newWork.push({ name: n, in: inputs[1].value, out: inputs[2].value, color: assignColor });
+        }
+      }
+      let newLeave = []; let lRows = document.querySelectorAll('#leaveSettingsContainer .set-row');
+      for (let i = 0; i < lRows.length; i++) {
+        let inputs = lRows[i].querySelectorAll('input');
+        if (inputs.length >= 1 && inputs[0].value.trim() !== "") {
+          let n = inputs[0].value.trim(); let oldObj = (globalSettings && globalSettings.leave) ? globalSettings.leave.find(l => l.name === n) : null;
+          let assignColor = oldObj ? oldObj.color : pastelLeave[i % pastelLeave.length]; if (i === 0) assignColor = '#FFCDD2';
+          newLeave.push({ name: n, color: assignColor });
+        }
+      }
+
+      const res = await callGasApi("saveSettingsData", { payload: { work: newWork, leave: newLeave } });
+      alert(res.msg);
+      if (res.success) {
+        document.getElementById('settingsEditorModal').style.display = 'none';
+        loadDashboard();
+      }
+    } catch (e) {
+      alert("❌ ข้อผิดพลาด: " + e.message);
+    } finally {
+      btn.innerText = "บันทึกข้อมูล"; btn.disabled = false;
+    }
+  }
+
+  async function openPinResetModal() {
+    if (!currentUser || !currentUser.isStaff) return;
+    document.getElementById("pinResetModal").style.display = "flex";
+    const box = document.getElementById("pinResetList");
+    box.innerHTML = "<p style='text-align:center; color:#888;'>⏳ กำลังโหลดรายชื่อ...</p>";
+    try {
+      const res = await callGasApi("getStaffPinList");
+      if (!res.success || !res.list) return box.innerHTML = "<p style='color:red;'>โหลดรายชื่อไม่สำเร็จ</p>";
+      let html = "";
+      res.list.forEach(item => {
+        const label = item.position.replace(" (ตัวแทนจำหน่าย Apple)", "");
+        const sub = item.name + (item.nickname ? ` (${item.nickname})` : "");
+        html += `<div class="req-item" style="padding:12px;">
+          <div><strong>${label}</strong><br><small style="color:#666;">${sub || '-'}</small></div>
+          ${item.hasPin
+            ? `<button class="btn-logout" style="padding:8px 12px;" onclick="confirmResetPin('${item.position.replace(/'/g, "\\'")}')">รีเซ็ต PIN</button>`
+            : `<span style="font-size:0.8rem; color:#888;">ยังไม่ตั้ง PIN</span>`}
+        </div>`;
+      });
+      box.innerHTML = html;
+    } catch (e) {
+      box.innerHTML = "<p style='color:red;'>เกิดข้อผิดพลาด</p>";
+    }
+  }
+
+  async function confirmResetPin(targetPos) {
+    if (!confirm(`ต้องการล้าง PIN ของ "${targetPos}" เพื่อให้ตั้งใหม่หรือไม่?`)) return;
+    try {
+      const res = await callGasApi("resetStaffPin", { targetPosition: targetPos });
+      alert(res.msg);
+      if (res.success) openPinResetModal();
+    } catch (e) {
+      alert("❌ ข้อผิดพลาด: " + e.message);
+    }
+  }
+
+  // ==========================================
+  // PDF Print (คงไว้เหมือนเดิม)
+  // ==========================================
+  function generateTruePDF() {
+    let dataArr = window.cachedDashboardData;
+    if (!dataArr || dataArr.length === 0) return alert("ไม่พบข้อมูลตารางของเดือนนี้ กรุณารอโหลดข้อมูลก่อนครับ");
+
+    let ym = document.getElementById("dashMonth").value.split("-");
+    let year = parseInt(ym[0]), month = parseInt(ym[1]);
+    let daysInMonth = new Date(year, month, 0).getDate();
+    let monthName = new Date(year, month - 1).toLocaleString('th-TH', { month: 'long', year: 'numeric' });
+    let dayNames = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+
+    const pdfShortTexts = {};
+    if (globalSettings && globalSettings.leave) globalSettings.leave.forEach(l => pdfShortTexts[l.name] = { short: (l.name.includes('หยุด') ? 'หยุด' : l.name.substring(0, 6)), bg: l.color });
+    if (globalSettings && globalSettings.work) globalSettings.work.forEach(w => pdfShortTexts[w.name] = { short: w.name, bg: w.color });
+
+    let pdfHtml = `<div class="p-header"><div><h1>ตารางเวรและวันหยุดพนักงาน</h1><p>(Staff Shift Management)</p></div><div class="p-header-right">สาขา โรบินสันสุรินทร์ ชั้น 2<br>ประจำเดือน ${monthName}</div></div><div class="p-rules"><strong>⚠️ กฎ:</strong> 1. ปิดระบบวันที่ 5 | 2. PC ห้ามหยุด ส-อา | 3. สลับหยุดกับคนหยุดประจำเท่านั้น</div><div class="p-legend"><strong>สัญลักษณ์:</strong>`;
+    Object.keys(pdfShortTexts).forEach(key => { pdfHtml += `<span class="p-badge" style="background:${pdfShortTexts[key].bg} !important;">${pdfShortTexts[key].short}</span>`; });
+    pdfHtml += `</div><div class="p-staff-box"><div class="p-staff-title">รายชื่อพนักงาน</div>`;
+    dataArr.forEach(staff => {
+      let shortPos = staff.position.replace(" (ตัวแทนจำหน่าย Apple)", "").replace("Promoter ", "");
+      pdfHtml += `<div class="p-staff-item">• <strong>${staff.name}</strong> <span style="font-size:8px;">(${shortPos})</span></div>`;
+    });
+    pdfHtml += `</div>`;
+
+    let chunks = [];
+    for (let i = 1; i <= daysInMonth; i += 8) { let chunk = []; for (let j = i; j < i + 8 && j <= daysInMonth; j++) chunk.push(j); chunks.push(chunk); }
+    chunks.forEach(chunk => {
+      pdfHtml += `<table class="p-table"><thead><tr><th style="width:16%;">พนักงาน</th>`;
+      chunk.forEach(day => { pdfHtml += `<th style="width:10.5%;">${dayNames[new Date(year, month - 1, day).getDay()]} ${day}</th>`; });
+      pdfHtml += `</tr></thead><tbody>`;
+      dataArr.forEach(staff => {
+        let shortPos = staff.position.replace(" (ตัวแทนจำหน่าย Apple)", "").replace("Promoter ", "");
+        pdfHtml += `<tr><td class="p-name-col">${staff.name}<br><span style="font-size:7.5px; font-weight:normal; color:#333;">${shortPos}</span></td>`;
+        chunk.forEach(day => {
+          let status = staff.days[day - 1] || "";
+          let bgCol = "transparent", shortStatus = status;
+          if (status === "ERROR") { bgCol = "#FFCDD2"; shortStatus = "เกินโควตา"; }
+          else if (status && pdfShortTexts[status]) { shortStatus = pdfShortTexts[status].short; bgCol = pdfShortTexts[status].bg; }
+          pdfHtml += `<td><div class="p-status-box" style="background:${bgCol} !important;">${shortStatus}</div></td>`;
+        });
+        pdfHtml += `</tr>`;
+      });
+      pdfHtml += `</tbody></table>`;
+    });
+    document.getElementById("print-area").innerHTML = pdfHtml;
+    setTimeout(() => { window.print(); }, 300);
+  }
 </script>
 </body>
 </html>
