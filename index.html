@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>Jaymart Shift</title>
+  <title>Jaymart Shift · 1480 RBS-Surin FL.2</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script>
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxEeT88cp3HWwPwvo1VI8xo2l2dInsecLf0wi7IEmNAFdGdDN4OMMUGppLceaeg8LbE4g/exec";
     const DEFAULT_BRANCH_CODE = "1480";
+    const BRANCH_LABELS = {
+      "1480": "1480 RBS-Surin FL.2"
+    };
 
     const positionOrder = [
       "Manager", "Sale_1", "Sale_2", "Apple Expert (ตัวแทนจำหน่าย Apple)",
@@ -21,41 +24,48 @@
   <style>
     :root {
       --jm-red: #C8102E;
+      --jm-red-2: #E31837;
       --jm-red-hover: #A50D26;
-      --jm-red-soft: rgba(200, 16, 46, 0.12);
-      --bg-color: #F4F4F6;
+      --jm-red-soft: rgba(200, 16, 46, 0.10);
+      --bg-color: #F3F4F6;
       --surface: #FFFFFF;
-      --surface-2: #F8F8FA;
-      --border: #E2E2E8;
+      --surface-2: #F8F9FB;
+      --border: #E4E4EA;
       --text-main: #111111;
       --text-muted: #666670;
-      --shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     html[data-theme="dark"] {
       --jm-red: #E31837;
-      --jm-red-hover: #FF2E4D;
+      --jm-red-2: #FF2E4D;
+      --jm-red-hover: #FF3B57;
       --jm-red-soft: rgba(227, 24, 55, 0.18);
-      --bg-color: #0D0D0F;
-      --surface: #17171B;
-      --surface-2: #212127;
-      --border: #2C2C34;
+      --bg-color: #0B0B0D;
+      --surface: #16161A;
+      --surface-2: #202026;
+      --border: #2D2D35;
       --text-main: #F5F5F7;
-      --text-muted: #9E9EA9;
-      --shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+      --text-muted: #A0A0AB;
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
     }
 
     * { font-family: 'Prompt', sans-serif !important; box-sizing: border-box; }
-    body {
+    html, body {
       background-color: var(--bg-color);
       color: var(--text-main);
       margin: 0; padding: 0;
       -webkit-tap-highlight-color: transparent;
       transition: background-color 0.35s var(--ease), color 0.35s var(--ease);
     }
+    body.modal-open {
+      overflow: hidden !important;
+      height: 100dvh;
+      touch-action: none;
+    }
 
-    button { transition: transform 0.15s var(--ease), background-color 0.25s var(--ease), box-shadow 0.25s var(--ease), opacity 0.2s; }
+    button { transition: transform 0.15s var(--ease), background-color 0.25s var(--ease), border-color 0.25s var(--ease), box-shadow 0.25s var(--ease); }
     button:active:not(:disabled) { transform: scale(0.97); }
 
     /* ==================== AUTH SCREEN ==================== */
@@ -72,40 +82,38 @@
     }
     .auth-card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 26px; padding: 28px 24px; width: 100%; max-width: 430px;
-      box-shadow: var(--shadow);
-      animation: popIn 0.45s var(--ease);
+      border-radius: 26px; padding: 26px 22px; width: 100%; max-width: 430px;
+      box-shadow: var(--shadow); animation: popIn 0.45s var(--ease);
     }
     .auth-logo { text-align: center; margin-bottom: 18px; }
     .auth-logo .badge {
       display: inline-flex; align-items: center; gap: 6px;
-      background: var(--jm-red); color: #FFFFFF; font-weight: 700;
-      padding: 7px 18px; border-radius: 12px; font-size: 1.15rem; letter-spacing: 0.4px;
+      background: linear-gradient(135deg, var(--jm-red), #8E0B20); color: #FFFFFF; font-weight: 700;
+      padding: 7px 18px; border-radius: 12px; font-size: 1.12rem; letter-spacing: 0.4px;
       box-shadow: 0 4px 14px rgba(200, 16, 46, 0.3);
     }
-    .auth-logo p { margin: 8px 0 0; color: var(--text-muted); font-size: 0.88rem; }
+    .auth-logo p { margin: 8px 0 0; color: var(--text-muted); font-size: 0.86rem; }
 
     .branch-lock-bar {
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 14px; padding: 10px 14px; margin-bottom: 14px;
+      border-radius: 14px; padding: 10px 12px; margin-bottom: 14px;
     }
-    .branch-lock-info { font-size: 0.92rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-    .branch-pill { background: #111111; color: #FFFFFF; padding: 3px 10px; border-radius: 8px; font-size: 0.85rem; letter-spacing: 0.5px; }
+    .branch-lock-info { font-size: 0.88rem; font-weight: 600; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .branch-pill { background: #111111; color: #FFFFFF; padding: 3px 10px; border-radius: 8px; font-size: 0.8rem; letter-spacing: 0.3px; }
     html[data-theme="dark"] .branch-pill { background: var(--jm-red); }
     .btn-change-branch {
       background: transparent; border: 1px solid var(--border); color: var(--text-muted);
-      padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      padding: 5px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer; flex: none;
     }
     .btn-change-branch:hover { border-color: var(--jm-red); color: var(--jm-red); }
 
     .auth-error {
       background: rgba(200, 16, 46, 0.1); color: var(--jm-red);
-      padding: 10px 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 500;
+      padding: 10px 14px; border-radius: 12px; font-size: 0.86rem; font-weight: 500;
       margin-bottom: 14px; display: none; border-left: 4px solid var(--jm-red);
       animation: fadeSlide 0.25s var(--ease);
     }
-
     .auth-subpanel {
       display: none; margin-top: 6px; padding-top: 14px;
       border-top: 1px dashed var(--border);
@@ -113,71 +121,71 @@
     }
     .auth-subpanel.active { display: block; }
 
-    /* Numeric PIN Keypad */
-    .pin-dots {
-      display: flex; justify-content: center; gap: 8px; margin: 10px 0 14px; min-height: 22px; align-items: center;
-    }
-    .pin-dot {
-      width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border);
-      transition: all 0.2s var(--ease);
-    }
-    .pin-dot.filled { background: var(--jm-red); border-color: var(--jm-red); transform: scale(1.15); }
-    .keypad-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
-    }
+    .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     .key-btn {
       background: var(--surface-2); color: var(--text-main); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 0; font-size: 1.25rem; font-weight: 600; cursor: pointer;
-      user-select: none;
+      border-radius: 14px; padding: 13px 0; font-size: 1.22rem; font-weight: 600; cursor: pointer; user-select: none;
     }
     .key-btn:hover { border-color: var(--jm-red); }
-    .key-btn.key-fn { font-size: 0.95rem; color: var(--text-muted); }
+    .key-btn.key-fn { font-size: 0.92rem; color: var(--text-muted); }
 
-    /* ==================== TOP NAV ==================== */
-    .nav-bar {
-      background: var(--surface); border-bottom: 2px solid var(--jm-red);
-      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
-      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 14px rgba(0,0,0,0.06);
-      gap: 8px; flex-wrap: wrap;
-      transition: background-color 0.35s var(--ease);
+    /* ==================== HERO BANNER & FLOATING PILL NAV ==================== */
+    .hero-header {
+      background: linear-gradient(135deg, #9B0B23 0%, #C8102E 52%, #E31837 100%);
+      color: #FFFFFF;
+      padding: 18px 16px 46px;
+      text-align: center;
+      position: relative;
     }
-    .nav-left { display: flex; align-items: center; gap: 8px; }
-    .nav-title { font-weight: 700; font-size: 1.08rem; color: var(--jm-red); letter-spacing: 0.3px; }
-    .user-chip {
-      font-size: 0.78rem; background: var(--surface-2); border: 1px solid var(--border);
-      padding: 4px 10px; border-radius: 10px; color: var(--text-main); font-weight: 600;
-      max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    html[data-theme="dark"] .hero-header {
+      background: linear-gradient(135deg, #4A0510 0%, #9E0B22 55%, #C8102E 100%);
     }
-    .user-chip.staff { background: var(--jm-red-soft); color: var(--jm-red); border-color: transparent; }
+    .hero-title { font-size: 1.38rem; font-weight: 700; margin: 0; letter-spacing: 0.3px; }
+    .hero-sub { font-size: 0.88rem; opacity: 0.92; margin: 2px 0 8px; }
+    .hero-user-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(0, 0, 0, 0.28); backdrop-filter: blur(6px);
+      padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 500;
+    }
+    .hero-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; display: inline-block; }
 
-    .nav-menu { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
-    .btn-nav {
-      background: var(--surface-2); color: var(--text-main); border: 1px solid var(--border);
-      padding: 7px 11px; border-radius: 11px; font-weight: 600; cursor: pointer; font-size: 0.82rem;
+    .floating-nav-wrap {
+      max-width: 1080px; margin: -30px auto 14px; padding: 0 12px;
+      position: sticky; top: 8px; z-index: 100;
     }
-    .btn-nav.active { background: var(--jm-red); color: #FFFFFF; border-color: var(--jm-red); }
-    .btn-theme {
-      background: var(--surface-2); color: var(--text-main); border: 1px solid var(--border);
-      padding: 7px 10px; border-radius: 11px; font-weight: 600; cursor: pointer; font-size: 0.8rem;
+    .floating-nav {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 8px 10px;
+      box-shadow: var(--shadow);
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      overflow-x: auto; scrollbar-width: none;
     }
-    .btn-logout {
-      background: #111111; color: #FFFFFF; border: none;
-      padding: 7px 11px; border-radius: 11px; font-weight: 600; cursor: pointer; font-size: 0.8rem;
-    }
-    html[data-theme="dark"] .btn-logout { background: #2C2C34; }
+    .floating-nav::-webkit-scrollbar { display: none; }
 
-    .btn-alert {
-      background: var(--jm-red); color: #FFFFFF; border: none;
-      padding: 7px 11px; border-radius: 11px; font-weight: 600; cursor: pointer; font-size: 0.82rem; position: relative;
+    .fnav-btn {
+      background: transparent; border: none; color: var(--text-muted);
+      padding: 7px 12px; border-radius: 14px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; min-width: 68px; flex: none; position: relative;
     }
-    .badge-num {
-      background: #FFFFFF; color: var(--jm-red); border-radius: 10px;
-      padding: 1px 6px; font-size: 0.7rem; font-weight: 700; margin-left: 3px; display: none;
+    .fnav-btn .ico { font-size: 1.15rem; line-height: 1; }
+    .fnav-btn .lbl { font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
+    .fnav-btn:hover { background: var(--surface-2); color: var(--text-main); }
+    .fnav-btn.active {
+      background: var(--jm-red); color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(200, 16, 46, 0.28);
     }
+    .fnav-badge {
+      position: absolute; top: 3px; right: 8px;
+      background: var(--jm-red); color: #FFFFFF; border: 2px solid var(--surface);
+      border-radius: 999px; padding: 0 5px; font-size: 0.65rem; font-weight: 700; display: none;
+    }
+    .fnav-btn.active .fnav-badge { background: #111111; color: #FFFFFF; }
+    .fnav-divider { width: 1px; height: 28px; background: var(--border); margin: 0 4px; flex: none; }
 
     /* ==================== SECTIONS & CARDS ==================== */
-    .view-section { display: none; padding: 16px; max-width: 1220px; margin: 0 auto; }
-    .view-section.active-view { display: block; animation: fadeSlide 0.38s var(--ease); }
+    .view-section { display: none; padding: 4px 14px 28px; max-width: 1200px; margin: 0 auto; }
+    .view-section.active-view { display: block; animation: fadeSlide 0.36s var(--ease); }
 
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(10px); }
@@ -190,156 +198,182 @@
 
     .card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 24px; padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+      border-radius: 24px; padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px;
       transition: background-color 0.35s var(--ease), border-color 0.35s var(--ease);
     }
     .rule-box {
       background: var(--jm-red-soft); color: var(--text-main);
-      padding: 15px 16px; border-radius: 14px; font-size: 0.92rem; margin-bottom: 16px;
-      border-left: 5px solid var(--jm-red); line-height: 1.65;
+      padding: 13px 15px; border-radius: 14px; font-size: 0.88rem; margin-bottom: 14px;
+      border-left: 5px solid var(--jm-red); line-height: 1.6;
     }
 
-    .top-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    .month-picker-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 8px 14px; display: flex; align-items: center; width: fit-content; box-shadow: var(--shadow);
+    /* Calendar Card Top Nav (เหมือนในภาพตัวอย่าง) */
+    .cal-header-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
     }
-    .month-picker-card input {
-      border: none; font-size: 1.05rem; font-weight: 600; color: var(--jm-red);
-      background: transparent; outline: none; margin: 0; padding: 0; width: auto;
+    .cal-month-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-month-step {
+      background: var(--surface-2); color: var(--text-main); border: 1px solid var(--border);
+      padding: 7px 13px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-month-step:hover { border-color: var(--jm-red); color: var(--jm-red); }
+    .cal-month-title-wrap { position: relative; display: inline-flex; align-items: center; }
+    .cal-month-title {
+      font-size: 1.15rem; font-weight: 700; color: var(--text-main); padding: 4px 10px;
+      border-radius: 10px; cursor: pointer;
+    }
+    .cal-month-title:hover { background: var(--surface-2); }
+    #dashMonth {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; margin: 0; padding: 0; border: none;
     }
 
     .view-toggle { display: flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 3px; gap: 3px; }
-    .btn-toggle { border: none; background: transparent; padding: 7px 14px; border-radius: 9px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+    .btn-toggle { border: none; background: transparent; padding: 6px 12px; border-radius: 9px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); cursor: pointer; }
     .btn-toggle.active { background: var(--jm-red); color: #FFFFFF; box-shadow: 0 2px 8px rgba(200, 16, 46, 0.25); }
-
-    .dashboard-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
-    .btn-control {
-      background: var(--surface); color: var(--text-main); border: 1px solid var(--border);
-      padding: 10px; border-radius: 14px; font-weight: 600; cursor: pointer; flex: 1;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03); min-width: 72px;
-    }
-    .btn-control:hover { border-color: var(--jm-red); }
-    .btn-control span.icon { font-size: 1.2rem; }
-    .btn-control span.text { font-size: 0.76rem; }
 
     /* ==================== HORIZONTAL TABLE ==================== */
     .table-container { width: 100%; overflow: auto; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); scroll-behavior: smooth; animation: fadeSlide 0.3s var(--ease); }
     table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1000px; }
-    th, td { padding: 11px 9px; text-align: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 0.92rem; white-space: nowrap; background: var(--surface); color: var(--text-main); }
-    th { background: var(--surface-2); position: sticky; top: 0; z-index: 2; font-size: 0.92rem; }
-    td.staff-name { text-align: left; background: var(--surface-2); position: sticky; left: 0; z-index: 2; box-shadow: 2px 0 6px rgba(0,0,0,0.06); font-size: 0.88rem; white-space: normal; min-width: 150px; max-width: 185px; line-height: 1.4; }
+    th, td { padding: 10px 8px; text-align: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 0.9rem; white-space: nowrap; background: var(--surface); color: var(--text-main); }
+    th { background: var(--surface-2); position: sticky; top: 0; z-index: 2; }
+    td.staff-name { text-align: left; background: var(--surface-2); position: sticky; left: 0; z-index: 2; box-shadow: 2px 0 6px rgba(0,0,0,0.06); font-size: 0.86rem; white-space: normal; min-width: 150px; max-width: 185px; line-height: 1.35; }
     th.corner-header { position: sticky; top: 0; left: 0; z-index: 3; background: var(--surface-2); }
-    .cell-box { padding: 7px 9px; border-radius: 8px; display: inline-block; width: 92%; font-size: 0.88rem; font-weight: 600; color: #111111; }
+    .cell-box { padding: 6px 8px; border-radius: 8px; display: inline-block; width: 92%; font-size: 0.86rem; font-weight: 600; color: #111111; }
     .current-day-col { background-color: var(--jm-red-soft) !important; border-bottom: 3px solid var(--jm-red) !important; color: var(--jm-red) !important; }
 
-    /* ==================== CALENDAR VIEW (MULTI & SINGLE) ==================== */
+    /* ==================== CALENDAR VIEW (7-COLOR WEEKDAY PILLS) ==================== */
     #dashCalendarContainer { animation: fadeSlide 0.3s var(--ease); }
     .cal-controls { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-    .cal-controls label { font-weight: 600; font-size: 0.92rem; color: var(--text-muted); }
-    .cal-controls select { width: auto; flex: 1; min-width: 210px; margin-bottom: 0; padding: 10px 14px; font-size: 0.95rem; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .cal-weekday { text-align: center; font-weight: 700; font-size: 0.84rem; color: #FFFFFF; padding: 7px 0; background: #111111; border-radius: 9px; }
-    html[data-theme="dark"] .cal-weekday { background: #272730; }
-    .cal-weekday.sun { background: var(--jm-red); }
+    .cal-controls label { font-weight: 600; font-size: 0.88rem; color: var(--text-muted); }
+    .cal-controls select { width: auto; flex: 1; min-width: 210px; margin-bottom: 0; padding: 9px 14px; font-size: 0.92rem; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+    .cal-weekday {
+      text-align: center; font-weight: 700; font-size: 0.82rem; color: #FFFFFF;
+      padding: 8px 2px; border-radius: 10px; letter-spacing: 0.2px;
+    }
+    .wd-0 { background: #E53935; } /* อาทิตย์ */
+    .wd-1 { background: #F59E0B; } /* จันทร์ */
+    .wd-2 { background: #EC4899; } /* อังคาร */
+    .wd-3 { background: #16A34A; } /* พุธ */
+    .wd-4 { background: #F97316; } /* พฤหัสบดี */
+    .wd-5 { background: #0EA5E9; } /* ศุกร์ */
+    .wd-6 { background: #8B5CF6; } /* เสาร์ */
+
     .cal-cell {
-      min-height: 92px; border: 1px solid var(--border); border-radius: 12px;
-      padding: 6px; background: var(--surface); display: flex; flex-direction: column; gap: 4px;
+      min-height: 98px; border: 1px solid var(--border); border-radius: 14px;
+      padding: 7px; background: var(--surface); display: flex; flex-direction: column; gap: 5px;
       transition: transform 0.15s var(--ease), border-color 0.2s;
     }
-    .cal-cell.empty { background: transparent; border: none; }
-    .cal-cell.today { border: 2px solid var(--jm-red); box-shadow: 0 0 0 2px var(--jm-red-soft); }
-    .cal-day-num { font-weight: 700; font-size: 0.86rem; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; }
-    .cal-today-tag { font-size: 0.65rem; background: var(--jm-red); color: #FFF; padding: 1px 5px; border-radius: 6px; }
+    .cal-cell:not(.empty):hover { border-color: var(--jm-red); }
+    .cal-cell.empty { background: var(--surface-2); opacity: 0.45; border-style: dashed; }
+    .cal-cell.today { border: 2px solid var(--jm-red); box-shadow: 0 0 0 3px var(--jm-red-soft); }
 
-    /* Multi-person pills inside calendar */
+    .cal-day-num { display: flex; justify-content: flex-end; align-items: center; font-weight: 700; font-size: 0.84rem; color: var(--text-muted); }
+    .cal-today-circle {
+      background: var(--jm-red); color: #FFFFFF; width: 24px; height: 24px;
+      border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 700;
+    }
+
     .cal-multi-list { display: flex; flex-direction: column; gap: 3px; }
     .cal-person-pill {
       display: flex; align-items: center; justify-content: space-between; gap: 4px;
-      font-size: 0.68rem; font-weight: 600; padding: 3px 5px; border-radius: 6px;
+      font-size: 0.68rem; font-weight: 600; padding: 3px 6px; border-radius: 7px;
       color: #111111; border-left: 4px solid #333; line-height: 1.2; cursor: pointer;
     }
-    .cal-person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 68px; }
-    .cal-person-shift { opacity: 0.85; font-size: 0.64rem; white-space: nowrap; }
+    .cal-person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cal-person-shift { opacity: 0.82; font-size: 0.62rem; white-space: nowrap; flex: none; }
 
-    /* Single-person badge inside calendar */
     .cal-shift-badge { font-size: 0.74rem; font-weight: 600; padding: 5px; border-radius: 8px; text-align: center; word-break: break-word; line-height: 1.25; color: #111111; }
     .cal-time { font-size: 0.68rem; color: var(--text-muted); text-align: center; margin-top: 2px; }
 
+    .cal-legend-pill {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 8px 16px; margin-top: 14px; font-size: 0.8rem;
+    }
+    .cal-legend-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
+    .cal-legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,0.12); }
+
     @media (max-width: 720px) {
+      .hero-header { padding: 14px 12px 42px; }
+      .hero-title { font-size: 1.18rem; }
+      .fnav-btn { min-width: 58px; padding: 6px 8px; }
       .cal-grid { gap: 4px; }
-      .cal-cell { min-height: 76px; padding: 4px; }
-      .cal-person-pill { font-size: 0.6rem; padding: 2px 3px; border-left-width: 3px; }
-      .cal-person-name { max-width: 38px; }
+      .cal-weekday { font-size: 0.72rem; padding: 6px 1px; border-radius: 8px; }
+      .cal-cell { min-height: 76px; padding: 4px; border-radius: 10px; }
+      .cal-person-pill { font-size: 0.6rem; padding: 2px 4px; border-left-width: 3px; }
       .cal-person-shift { display: none; }
+      .cal-legend-pill { border-radius: 16px; padding: 8px 12px; }
     }
 
     /* ==================== FORMS & INPUTS ==================== */
-    .day-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
-    .day-row select { width: 62%; margin-bottom: 0; padding: 11px; color: #111111; font-weight: 600; }
+    .day-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--border); }
+    .day-row select { width: 62%; margin-bottom: 0; padding: 10px; color: #111111; font-weight: 600; }
 
     select, input[type="text"], input[type="tel"], input[type="password"], input[type="email"], input[type="date"], input[type="time"] {
       width: 100%; background: var(--surface-2); color: var(--text-main);
       border: 1px solid var(--border); border-radius: 14px;
-      padding: 13px 15px; font-size: 1rem; margin-bottom: 14px; outline: none; font-family: inherit;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      padding: 12px 14px; font-size: 0.98rem; margin-bottom: 13px; outline: none; font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
     }
+    input:disabled, select:disabled { opacity: 0.72; cursor: not-allowed; }
     input:focus, select:focus { border-color: var(--jm-red); box-shadow: 0 0 0 3px var(--jm-red-soft); }
 
     .btn-full {
       width: 100%; background: var(--jm-red); color: #FFFFFF; border: none;
-      padding: 15px; border-radius: 15px; font-size: 1.04rem; font-weight: 600;
+      padding: 14px; border-radius: 14px; font-size: 1.02rem; font-weight: 600;
       cursor: pointer; margin-top: 6px;
     }
     .btn-full:hover:not(:disabled) { background: var(--jm-red-hover); }
     .btn-full:disabled { background: #8E8E93; cursor: not-allowed; opacity: 0.7; }
     .btn-secondary { background: var(--surface-2); color: var(--text-main); border: 1px solid var(--border); }
     .btn-secondary:hover:not(:disabled) { background: var(--border); }
-    .btn-text-back { background: none; border: none; color: var(--jm-red); font-size: 0.92rem; font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 12px; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-text-back { background: none; border: none; color: var(--jm-red); font-size: 0.9rem; font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 12px; display: inline-flex; align-items: center; gap: 5px; }
 
     /* ==================== MODALS ==================== */
     .modal-overlay {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0, 0, 0, 0.58); z-index: 999; justify-content: center; align-items: center;
+      background: rgba(0, 0, 0, 0.62); z-index: 999; justify-content: center; align-items: center;
       backdrop-filter: blur(6px); padding: 15px;
     }
     .modal-content {
       background: var(--surface); color: var(--text-main); border: 1px solid var(--border);
-      padding: 24px; border-radius: 24px; width: 100%; max-width: 520px; text-align: center;
-      max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow);
-      animation: popIn 0.3s var(--ease);
+      padding: 22px; border-radius: 24px; width: 100%; max-width: 520px; text-align: center;
+      max-height: 88dvh; overflow-y: auto; box-shadow: var(--shadow);
+      animation: popIn 0.28s var(--ease);
     }
-    .diff-box { border-radius: 16px; margin-bottom: 15px; font-size: 0.94rem; text-align: left; max-height: 270px; overflow-y: auto; padding: 10px; }
+    .diff-box { border-radius: 16px; margin-bottom: 14px; font-size: 0.92rem; text-align: left; max-height: 270px; overflow-y: auto; padding: 10px; }
 
     .cute-alert-red { background: var(--jm-red-soft); border-left: 5px solid var(--jm-red); border-radius: 10px; padding: 12px; margin-bottom: 10px; color: var(--text-main); text-align: left; }
 
-    /* Settings rows with Color Picker */
     .set-row { display: flex; gap: 6px; margin-bottom: 10px; align-items: center; width: 100%; }
     .set-row input[type="text"], .set-row input[type="time"] {
-      padding: 10px 8px; font-size: 0.92rem; border-radius: 10px; border: 1px solid var(--border);
+      padding: 10px 8px; font-size: 0.9rem; border-radius: 10px; border: 1px solid var(--border);
       margin: 0; flex: 1; min-width: 0; text-align: center;
     }
     .set-row input[type="text"] { text-align: left; flex: 1.5; }
     .set-row input[type="color"] {
-      width: 42px; height: 42px; padding: 2px; border: 1px solid var(--border);
+      width: 40px; height: 40px; padding: 2px; border: 1px solid var(--border);
       border-radius: 10px; background: var(--surface-2); cursor: pointer; flex: none; margin: 0;
     }
     .btn-del-set {
       background: var(--jm-red); color: white; border: none; border-radius: 10px;
-      height: 42px; width: 42px; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center;
+      height: 40px; width: 40px; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center;
     }
     .btn-add-set {
       background: var(--surface-2); color: var(--text-main); border: 1px dashed var(--border);
-      padding: 11px; border-radius: 12px; width: 100%; font-weight: 600; cursor: pointer; margin-bottom: 15px;
+      padding: 10px; border-radius: 12px; width: 100%; font-weight: 600; cursor: pointer; margin-bottom: 14px;
     }
     .btn-add-set:hover { border-color: var(--jm-red); color: var(--jm-red); }
 
-    .req-item { background: var(--surface-2); border-radius: 14px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.94rem; gap: 10px; }
+    .req-item { background: var(--surface-2); border-radius: 14px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.92rem; gap: 10px; }
 
     #print-area { display: none; }
     @media print {
-      .auth-screen, .nav-bar, .view-section, .modal-overlay { display: none !important; }
+      .auth-screen, .hero-header, .floating-nav-wrap, .view-section, .modal-overlay { display: none !important; }
       body { background: white !important; margin: 0 !important; padding: 0 !important; color: black !important; }
       #print-area { display: block !important; width: 100%; color: black !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       @page { size: A4 portrait; margin: 18mm 5mm 5mm 5mm; }
@@ -369,15 +403,15 @@
   <div class="auth-card">
     <div class="auth-logo">
       <div class="badge">JAYMART SHIFT</div>
-      <p>ระบบลงตารางกะพนักงานสาขา</p>
+      <p>ระบบตารางกะพนักงานสาขา</p>
     </div>
 
     <div id="authErrorBox" class="auth-error"></div>
 
-    <!-- ล็อกรหัสสาขาไว้ที่ 1480 พร้อมปุ่มเปลี่ยน -->
-    <div class="branch-lock-bar" id="branchLockBar">
+    <!-- ล็อกรหัสสาขา 1480 RBS-Surin FL.2 พร้อมปุ่มเปลี่ยน -->
+    <div class="branch-lock-bar">
       <div class="branch-lock-info">
-        🏢 สาขา: <span class="branch-pill" id="branchDisplayPill">1480</span>
+        🏢 สาขา: <span class="branch-pill" id="branchDisplayPill">1480 RBS-Surin FL.2</span>
       </div>
       <button class="btn-change-branch" onclick="toggleBranchEditor()">เปลี่ยนสาขา</button>
     </div>
@@ -389,34 +423,32 @@
       </div>
     </div>
 
-    <!-- ดรอปเลือกตำแหน่ง (โหลดอัตโนมัติ) -->
-    <label style="font-weight:600; font-size:0.92rem; display:block; margin-bottom:6px;">👤 เลือกตำแหน่ง / แบรนด์ของท่าน</label>
+    <label style="font-weight:600; font-size:0.9rem; display:block; margin-bottom:6px;">👤 เลือกตำแหน่ง / แบรนด์ของท่าน</label>
     <select id="authPositionSelect" onchange="onAuthPositionSelected()" style="margin-bottom:8px;">
       <option value="">⏳ กำลังโหลดรายชื่อตำแหน่ง...</option>
     </select>
 
-    <!-- ขั้นตอน 1: เข้าครั้งแรก (เบอร์โทร + ตั้ง PIN) -->
+    <!-- เข้าครั้งแรก: เบอร์โทร + ตั้ง PIN -->
     <div id="authPanelSetup" class="auth-subpanel">
-      <div style="background:var(--jm-red-soft); padding:10px 12px; border-radius:10px; margin-bottom:12px; font-size:0.86rem;">
+      <div style="background:var(--jm-red-soft); padding:10px 12px; border-radius:10px; margin-bottom:12px; font-size:0.85rem;">
         <strong>เข้าใช้งานครั้งแรก:</strong> ยืนยันเบอร์โทรในระบบเพื่อตั้ง PIN (4–8 หลัก)
       </div>
-      <label style="font-weight:600; font-size:0.88rem; display:block; margin-bottom:5px;">📱 เบอร์โทรศัพท์ที่ลงทะเบียน</label>
+      <label style="font-weight:600; font-size:0.86rem; display:block; margin-bottom:4px;">📱 เบอร์โทรศัพท์ที่ลงทะเบียน</label>
       <input type="tel" id="authPhoneInput" placeholder="กรอกเบอร์โทรศัพท์" autocomplete="off">
 
-      <label style="font-weight:600; font-size:0.88rem; display:block; margin-bottom:5px;">🔐 ตั้ง PIN (ตัวเลข 4–8 หลัก)</label>
+      <label style="font-weight:600; font-size:0.86rem; display:block; margin-bottom:4px;">🔐 ตั้ง PIN (ตัวเลข 4–8 หลัก)</label>
       <input type="password" inputmode="numeric" id="authNewPinInput" placeholder="ตั้ง PIN 4–8 หลัก" maxlength="8" autocomplete="new-password">
 
-      <label style="font-weight:600; font-size:0.88rem; display:block; margin-bottom:5px;">🔐 ยืนยัน PIN อีกครั้ง</label>
+      <label style="font-weight:600; font-size:0.86rem; display:block; margin-bottom:4px;">🔐 ยืนยัน PIN อีกครั้ง</label>
       <input type="password" inputmode="numeric" id="authConfirmPinInput" placeholder="กรอก PIN ซ้ำอีกครั้ง" maxlength="8" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitSetupPin()">
 
       <button class="btn-full" id="btnSetupPin" onclick="submitSetupPin()">ยืนยัน & เข้าสู่ระบบ</button>
     </div>
 
-    <!-- ขั้นตอน 2: เคยตั้งแล้ว (แป้นกดตัวเลข PIN) -->
+    <!-- เคยตั้งแล้ว: แป้นตัวเลข -->
     <div id="authPanelLogin" class="auth-subpanel">
-      <div style="text-align:center; font-size:0.9rem; font-weight:600;" id="loginUserLabel"></div>
-      <div class="pin-dots" id="pinDotsDisplay"></div>
-      <input type="password" inputmode="numeric" id="authPinInput" placeholder="กดตัวเลขด้านล่าง หรือพิมพ์ PIN" maxlength="8" autocomplete="new-password" oninput="syncPinDots()" onkeydown="if(event.key==='Enter') submitLoginPin()" style="text-align:center; letter-spacing:4px; margin-bottom:10px;">
+      <div style="text-align:center; font-size:0.9rem; font-weight:600; margin-bottom:10px;" id="loginUserLabel"></div>
+      <input type="password" inputmode="numeric" id="authPinInput" placeholder="กรอก PIN (4–8 หลัก)" maxlength="8" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitLoginPin()" style="text-align:center; font-size:1.25rem; letter-spacing:4px; margin-bottom:10px;">
 
       <div class="keypad-grid">
         <button type="button" class="key-btn" onclick="pressPinKey('1')">1</button>
@@ -441,102 +473,150 @@
 
 <!-- ==================== MAIN APP ==================== -->
 <div id="mainApp" style="display:none;">
-  <div class="nav-bar" id="mainNavBar">
-    <div class="nav-left">
-      <div class="nav-title">JAYMART</div>
-      <div id="userChip" class="user-chip"></div>
+  <header class="hero-header">
+    <h1 class="hero-title">ระบบตารางกะพนักงาน Jaymart</h1>
+    <div class="hero-sub" id="heroBranchSub">สาขา 1480 RBS-Surin FL.2</div>
+    <div class="hero-user-pill">
+      <span class="hero-dot"></span>
+      <span id="userChipText">กำลังใช้งาน</span>
     </div>
-    <div class="nav-menu">
-      <button class="btn-nav active" id="btnDash" onclick="showDashboard()">🏠 หน้าหลัก</button>
-      <button class="btn-alert" id="btnNotify" onclick="showNotifications()" style="display:none;">🔔 แจ้งเตือน <span id="notifyBadge" class="badge-num"></span></button>
-      <button class="btn-nav" id="btnEntry" onclick="showEntry()">📅 ตารางกะ</button>
-      <button class="btn-theme" id="mainThemeBtn" onclick="toggleTheme()">🌙 ดำ</button>
-      <button class="btn-logout" onclick="logout()">ออก</button>
-    </div>
+  </header>
+
+  <div class="floating-nav-wrap">
+    <nav class="floating-nav">
+      <button class="fnav-btn active" id="btnDash" onclick="showDashboard()">
+        <span class="ico">🏠</span><span class="lbl">หน้าหลัก</span>
+      </button>
+      <button class="fnav-btn" id="btnEntry" onclick="showEntry()">
+        <span class="ico">📅</span><span class="lbl">ตารางกะ</span>
+      </button>
+      <button class="fnav-btn staff-only" id="btnNotify" onclick="showNotifications()" style="display:none;">
+        <span class="ico">🔔</span><span class="lbl">แจ้งเตือน</span>
+        <span id="notifyBadge" class="fnav-badge"></span>
+      </button>
+      <button class="fnav-btn" onclick="openModal('balanceModal')">
+        <span class="ico">📊</span><span class="lbl">เช็คกะ</span>
+      </button>
+      <button class="fnav-btn" onclick="generateTruePDF()">
+        <span class="ico">📥</span><span class="lbl">โหลด PDF</span>
+      </button>
+      <button class="fnav-btn staff-only" onclick="openSettingsEditor()" style="display:none;">
+        <span class="ico">⚙️</span><span class="lbl">ตั้งค่ากะ</span>
+      </button>
+      <button class="fnav-btn staff-only" onclick="openPinResetModal()" style="display:none;">
+        <span class="ico">🔑</span><span class="lbl">รีเซ็ต PIN</span>
+      </button>
+      <div class="fnav-divider"></div>
+      <button class="fnav-btn" id="mainThemeBtn" onclick="toggleTheme()">
+        <span class="ico" id="themeIco">🌙</span><span class="lbl" id="themeLbl">โหมดดำ</span>
+      </button>
+      <button class="fnav-btn" onclick="logout()">
+        <span class="ico">🚪</span><span class="lbl">ออก</span>
+      </button>
+    </nav>
   </div>
 
   <div id="print-area"></div>
 
+  <!-- DASHBOARD -->
   <div id="view-dashboard" class="view-section active-view">
-    <div class="top-toolbar">
-      <div class="month-picker-card">
-        <input type="month" id="dashMonth" onchange="loadDashboard()">
-      </div>
-      <div class="view-toggle">
-        <button class="btn-toggle active" id="btnModeTable" onclick="setDashboardView('table')">📋 แนวนอน</button>
-        <button class="btn-toggle" id="btnModeCalendar" onclick="setDashboardView('calendar')">📅 ปฏิทิน</button>
-      </div>
-    </div>
-
-    <div class="dashboard-controls">
-      <button class="btn-control" onclick="document.getElementById('balanceModal').style.display='flex'">
-        <span class="icon">📊</span><span class="text">เช็คกะ</span>
-      </button>
-      <button class="btn-control staff-only" style="display:none;" onclick="openSettingsEditor()">
-        <span class="icon">⚙️</span><span class="text">ตั้งค่ากะ</span>
-      </button>
-      <button class="btn-control staff-only" style="display:none;" onclick="openPinResetModal()">
-        <span class="icon">🔑</span><span class="text">รีเซ็ต PIN</span>
-      </button>
-      <button class="btn-control" onclick="generateTruePDF()">
-        <span class="icon">📥</span><span class="text">โหลด PDF</span>
-      </button>
-    </div>
-
     <div class="card">
-      <div class="rule-box">
-        <strong>⚠️ กฎการลงตารางเวลา:</strong><br>
-        1. ลิงก์ปิดปกติวันที่ 5 (พนักงาน Jaymart สามารถแก้ไขได้ตลอด)<br>
-        2. <b>พนักงาน PC:</b> ห้ามหยุด ส-อา ยกเว้นลาป่วย<br>
-        3. สลับวันหยุด ต้องสลับกับคนที่หยุดประจำเท่านั้น<br>
-        4. 🔒 <b>วันและเวลาในอดีต จะไม่สามารถกดแก้ไขได้ (สำหรับ PC)</b>
+      <div class="cal-header-bar">
+        <div class="cal-month-nav">
+          <button class="btn-month-step" onclick="stepDashMonth(-1)">‹ เดือนก่อน</button>
+          <div class="cal-month-title-wrap">
+            <span class="cal-month-title" id="dashMonthTitle">พฤศจิกายน 2569</span>
+            <input type="month" id="dashMonth" onchange="loadDashboard()">
+          </div>
+          <button class="btn-month-step" onclick="stepDashMonth(1)">เดือนถัดไป ›</button>
+        </div>
+
+        <div class="view-toggle">
+          <button class="btn-toggle" id="btnModeTable" onclick="setDashboardView('table')">📋 แนวนอน</button>
+          <button class="btn-toggle active" id="btnModeCalendar" onclick="setDashboardView('calendar')">📅 ปฏิทิน</button>
+        </div>
       </div>
 
-      <div id="dynamicLegendBox" style="display:flex; gap:8px; flex-wrap: wrap; margin-bottom: 15px; font-size: 0.88rem;"></div>
+      <div class="rule-box">
+        <strong>⚠️ กฎการลงตารางเวลา:</strong>
+        1. ลิงก์ปิดปกติวันที่ 5 (พนักงาน Jaymart แก้ไขได้ตลอด) ·
+        2. <b>PC:</b> ห้ามหยุด ส–อา ยกเว้นลาป่วย ·
+        3. สลับวันหยุดกับคนที่หยุดประจำเท่านั้น ·
+        4. 🔒 <b>PC แก้ไขอดีตไม่ได้</b>
+      </div>
+
       <div id="loadingMsg" style="text-align: center; color: var(--text-muted); padding: 20px;">กำลังโหลดข้อมูล...</div>
       <div class="table-container" id="dashTableContainer" style="display:none;"></div>
 
       <div id="dashCalendarContainer" style="display:none;">
         <div class="cal-controls">
-          <label>มุมมองปฏิทิน:</label>
+          <label>แสดงตารางของ:</label>
           <select id="calPersonSelect" onchange="renderCalendarView()"></select>
         </div>
         <div id="calGridMount"></div>
       </div>
+
+      <div id="dynamicLegendBox" class="cal-legend-pill"></div>
     </div>
   </div>
 
+  <!-- ENTRY / SCHEDULE -->
   <div id="view-entry" class="view-section">
     <div style="max-width: 520px; margin: 0 auto;">
       <div class="card" id="step1">
-        <h2 style="font-size: 1.35rem; margin-top:0;">ข้อมูลพนักงาน</h2>
+        <h2 style="font-size: 1.3rem; margin-top:0;">ข้อมูลพนักงาน</h2>
         <select id="positionSelect"><option value="">-- เลือกตำแหน่ง --</option></select>
         <button class="btn-full" onclick="checkPosition()" id="btnCheck">ดึงข้อมูล</button>
 
-        <div id="profileForm" style="display:none; margin-top: 20px;">
+        <div id="profileForm" style="display:none; margin-top: 18px;">
           <button class="btn-text-back" id="btnCancelProfile" onclick="cancelProfileSelect()">&#10094; ย้อนกลับ (เลือกตำแหน่งใหม่)</button>
-          <div id="empIdContainer" style="display:none; background:var(--jm-red-soft); padding:14px; border-radius:12px; margin-bottom:14px; border-left:4px solid var(--jm-red);">
-            <label style="font-size:0.92rem; font-weight:600; margin-bottom:6px; display:block;">🔑 รหัสพนักงาน</label>
-            <input type="text" id="p_empId" placeholder="ระบุรหัสพนักงานของท่าน" style="margin-bottom:0;">
+
+          <div id="profileReadBadge" style="background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:0.84rem; color:var(--text-muted);">
+            🔒 ข้อมูลอยู่ในโหมดอ่านอย่างเดียว — หากข้อมูลตรงให้กด <b>ยืนยัน & ไปลงกะ</b> ได้เลย
           </div>
-          <label style="font-size:0.92rem; font-weight:600; color:var(--text-muted); margin-bottom:5px; display:block;">ชื่อ</label><input type="text" id="p_name">
-          <label style="font-size:0.92rem; font-weight:600; color:var(--text-muted); margin-bottom:5px; display:block;">สกุล</label><input type="text" id="p_surname">
-          <label style="font-size:0.92rem; font-weight:600; color:var(--text-muted); margin-bottom:5px; display:block;">ชื่อเล่น</label><input type="text" id="p_nickname">
-          <label style="font-size:0.92rem; font-weight:600; color:var(--text-muted); margin-bottom:5px; display:block;">เบอร์โทร</label><input type="tel" id="p_phone">
-          <label style="font-size:0.92rem; font-weight:600; color:var(--text-muted); margin-bottom:5px; display:block;">วันหยุดประจำ</label>
-          <select id="p_restDay">
+
+          <div id="empIdContainer" style="display:none; background:var(--jm-red-soft); padding:13px; border-radius:12px; margin-bottom:14px; border-left:4px solid var(--jm-red);">
+            <label style="font-size:0.9rem; font-weight:600; margin-bottom:5px; display:block;">🔑 รหัสพนักงาน</label>
+            <input type="text" id="p_empId" class="profile-field" placeholder="ระบุรหัสพนักงาน" style="margin-bottom:0;" disabled>
+          </div>
+
+          <label style="font-size:0.88rem; font-weight:600; color:var(--text-muted); margin-bottom:4px; display:block;">ชื่อ</label>
+          <input type="text" id="p_name" class="profile-field" disabled>
+
+          <label style="font-size:0.88rem; font-weight:600; color:var(--text-muted); margin-bottom:4px; display:block;">สกุล</label>
+          <input type="text" id="p_surname" class="profile-field" disabled>
+
+          <label style="font-size:0.88rem; font-weight:600; color:var(--text-muted); margin-bottom:4px; display:block;">ชื่อเล่น</label>
+          <input type="text" id="p_nickname" class="profile-field" disabled>
+
+          <label style="font-size:0.88rem; font-weight:600; color:var(--text-muted); margin-bottom:4px; display:block;">เบอร์โทร</label>
+          <input type="tel" id="p_phone" class="profile-field" disabled>
+
+          <label style="font-size:0.88rem; font-weight:600; color:var(--text-muted); margin-bottom:4px; display:block;">วันหยุดประจำ</label>
+          <select id="p_restDay" class="profile-field" disabled>
             <option value="จันทร์">จันทร์</option><option value="อังคาร">อังคาร</option><option value="พุธ">พุธ</option>
             <option value="พฤหัสบดี">พฤหัสบดี</option><option value="ศุกร์">ศุกร์</option><option value="เสาร์">เสาร์</option><option value="อาทิตย์">อาทิตย์</option>
           </select>
-          <button class="btn-full" id="btnSaveProfile" onclick="saveProfile()">ยืนยัน & ไปลงกะ</button>
+
+          <!-- ปุ่มโหมดอ่านอย่างเดียว -->
+          <div id="profileReadActions" style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn-full btn-secondary" style="flex:1; margin-top:0;" onclick="enableProfileEdit()">✏️ ขอแก้ไขข้อมูล</button>
+            <button class="btn-full" style="flex:1.4; margin-top:0;" onclick="proceedToSchedule()">ยืนยัน & ไปลงกะ</button>
+          </div>
+
+          <!-- ปุ่มโหมดแก้ไขข้อมูล -->
+          <div id="profileEditActions" style="display:none; gap:10px; flex-wrap:wrap;">
+            <button class="btn-full btn-secondary" style="flex:1; margin-top:0;" onclick="cancelProfileEdit()">ยกเลิก</button>
+            <button class="btn-full" style="flex:1.5; margin-top:0;" id="btnSubmitProfileEdit" onclick="submitProfileEdit()">บันทึก / ส่งคำขอแก้ไข</button>
+          </div>
         </div>
       </div>
 
       <div class="card" id="step2" style="display:none;">
-        <h2 style="font-size: 1.35rem; margin-top:0;">ลงตาราง <span id="staffNameDisplay" style="color:var(--jm-red);"></span></h2>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; background: var(--surface-2); padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border);">
-          <button class="btn-text-back" onclick="goBackToStep1()" style="margin: 0; background: var(--surface); border:1px solid var(--border); color: var(--text-main); padding: 7px 14px; border-radius: 10px; font-size: 0.9rem;">&#10094; ย้อนกลับ</button>
-          <input type="month" id="entryMonth" onchange="fetchExistingCalendar()" style="margin: 0; font-size: 1.08rem; font-weight: bold; color: var(--jm-red); background: transparent; padding: 0; width: auto; border: none;">
+        <h2 style="font-size: 1.3rem; margin-top:0;">ลงตาราง <span id="staffNameDisplay" style="color:var(--jm-red);"></span></h2>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; background: var(--surface-2); padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border);">
+          <button class="btn-text-back" onclick="goBackToStep1()" style="margin: 0; background: var(--surface); border:1px solid var(--border); color: var(--text-main); padding: 7px 14px; border-radius: 10px; font-size: 0.88rem;">&#10094; ย้อนกลับ</button>
+          <input type="month" id="entryMonth" onchange="fetchExistingCalendar()" style="margin: 0; font-size: 1.05rem; font-weight: bold; color: var(--jm-red); background: transparent; padding: 0; width: auto; border: none;">
         </div>
         <div id="calendarContainer"></div>
         <button class="btn-full" onclick="executeSave()" id="btnSaveSchedule" style="margin-top:20px; display:none;">บันทึกตาราง</button>
@@ -544,9 +624,10 @@
     </div>
   </div>
 
+  <!-- NOTIFICATIONS -->
   <div id="view-notify" class="view-section">
     <div class="card">
-      <h2 style="font-size: 1.35rem; margin-top:0;">🔔 คำขออนุมัติแก้ตาราง</h2>
+      <h2 style="font-size: 1.3rem; margin-top:0;">🔔 คำขออนุมัติ (ตารางกะ & ข้อมูลส่วนตัว)</h2>
       <div id="reqListContainer">กำลังโหลดคำขอ...</div>
     </div>
   </div>
@@ -557,14 +638,14 @@
   <div class="modal-content" style="text-align:left;">
     <h3 id="calDayModalTitle" style="color:var(--jm-red); margin-top:0;"></h3>
     <div id="calDayModalBody" class="diff-box" style="padding:4px;"></div>
-    <button class="btn-full btn-secondary" onclick="document.getElementById('calDayDetailModal').style.display='none'">ปิด</button>
+    <button class="btn-full btn-secondary" onclick="closeModal('calDayDetailModal')">ปิด</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="reasonModal">
   <div class="modal-content">
     <h3 style="color:var(--jm-red); margin-top:0;">📝 ระบุเหตุผลการหยุด</h3>
-    <p style="font-size:0.9rem; color:var(--text-muted);">การหยุด ส-อา นอกเหนือจากข้อยกเว้น ต้องระบุเหตุผลและรอการอนุมัติ</p>
+    <p style="font-size:0.88rem; color:var(--text-muted);">การหยุด ส-อา นอกเหนือจากข้อยกเว้น ต้องระบุเหตุผลและรอการอนุมัติ</p>
     <input type="text" id="weekendReasonInput" placeholder="เช่น สลับวันหยุดกับ..." autocomplete="off">
     <div style="display:flex; gap:10px; margin-top:12px;">
       <button class="btn-full btn-secondary" style="margin-top:0;" onclick="cancelReasonModal()">ยกเลิก</button>
@@ -576,14 +657,14 @@
 <div class="modal-overlay" id="trainingModal">
   <div class="modal-content" style="text-align:left;">
     <h3 style="color:var(--jm-red); margin-top:0; text-align:center;">🎓 ข้อมูลการฝึกอบรม</h3>
-    <label style="font-weight:600; margin-bottom:5px; display:block; font-size:0.92rem;">วันที่ไปอบรม:</label>
+    <label style="font-weight:600; margin-bottom:5px; display:block; font-size:0.9rem;">วันที่ไปอบรม:</label>
     <input type="date" id="trainDate" autocomplete="off">
-    <label style="font-weight:600; margin-bottom:5px; display:block; font-size:0.92rem;">ระยะเวลา (เริ่ม - จบ):</label>
+    <label style="font-weight:600; margin-bottom:5px; display:block; font-size:0.9rem;">ระยะเวลา (เริ่ม - จบ):</label>
     <div style="display:flex; gap:10px; margin-bottom:14px;">
       <input type="time" id="trainTimeIn" autocomplete="off" style="margin:0;">
       <input type="time" id="trainTimeOut" autocomplete="off" style="margin:0;">
     </div>
-    <label style="font-weight:600; margin-bottom:5px; display:block; font-size:0.92rem;">การแจ้งสาขา:</label>
+    <label style="font-weight:600; margin-bottom:5px; display:block; font-size:0.9rem;">การแจ้งสาขา:</label>
     <div style="margin-bottom:14px; background:var(--surface-2); padding:12px; border-radius:12px; border:1px solid var(--border);">
       <label style="display:block; margin-bottom:8px; cursor:pointer;"><input type="radio" name="trainInform" value="แจ้งให้ทราบเรียบร้อย" style="width:auto; margin:0 8px 0 0;" checked> แจ้งให้ทราบเรียบร้อย</label>
       <label style="display:block; cursor:pointer;"><input type="radio" name="trainInform" value="ยังไม่แจ้ง" style="width:auto; margin:0 8px 0 0;"> ยังไม่แจ้ง</label>
@@ -597,44 +678,44 @@
 
 <div class="modal-overlay" id="approvalModal">
   <div class="modal-content">
-    <h3 style="color:var(--jm-red); font-size: 1.25rem; margin-top: 0;">🔒 ตรวจสอบการแก้ไข</h3>
-    <p style="font-size:0.95rem; color:var(--text-muted); margin-bottom: 10px;">คำขอแก้ตารางของ <strong id="modalTarget" style="color:var(--text-main);"></strong></p>
+    <h3 style="color:var(--jm-red); font-size: 1.25rem; margin-top: 0;">🔒 ตรวจสอบคำขอ</h3>
+    <p style="font-size:0.94rem; color:var(--text-muted); margin-bottom: 10px;">คำขอของ <strong id="modalTarget" style="color:var(--text-main);"></strong></p>
     <div class="diff-box" id="diffContainer" style="border: 1px solid var(--border); background: var(--surface-2);"></div>
     <div style="display:flex; gap:10px; margin-top:14px;">
       <button class="btn-full btn-secondary" id="btnRejectSubmit" style="margin-top:0;" onclick="submitApproval('reject')">ไม่อนุมัติ</button>
       <button class="btn-full" id="btnApproveSubmit" style="margin-top:0;" onclick="submitApproval('approve')">อนุมัติ</button>
     </div>
-    <button class="btn-full btn-secondary" style="margin-top:10px;" onclick="document.getElementById('approvalModal').style.display='none'">ปิด</button>
+    <button class="btn-full btn-secondary" style="margin-top:10px;" onclick="closeModal('approvalModal')">ปิด</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="settingsEditorModal">
   <div class="modal-content" style="max-width: 600px; text-align: left;">
     <h3 style="color:var(--jm-red); margin-top:0;">⚙️ จัดการกะและวันลา</h3>
-    <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">ตั้งชื่อกะ เวลา และเลือกสีประจำกะ/วันหยุดได้ตามต้องการ</p>
+    <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">ตั้งชื่อกะ เวลา และเลือกสีประจำกะ/วันหยุดได้ตามต้องการ</p>
 
     <h4 style="border-bottom: 1px solid var(--border); padding-bottom:6px; margin-bottom:10px;">กะทำงาน (Work)</h4>
-    <div style="display:flex; gap:6px; font-size:0.82rem; color:var(--text-muted); padding:0 4px; margin-bottom:6px;">
+    <div style="display:flex; gap:6px; font-size:0.8rem; color:var(--text-muted); padding:0 4px; margin-bottom:6px;">
       <div style="flex:1.5;">ชื่อกะ</div>
       <div style="flex:1; text-align:center;">เข้า</div>
       <div style="flex:1; text-align:center;">เลิก</div>
-      <div style="width:42px; text-align:center;">สี</div>
-      <div style="width:42px;"></div>
+      <div style="width:40px; text-align:center;">สี</div>
+      <div style="width:40px;"></div>
     </div>
     <div id="workSettingsContainer"></div>
     <button class="btn-add-set" onclick="addSettingRow('work')">+ เพิ่มกะทำงาน</button>
 
-    <h4 style="border-bottom: 1px solid var(--border); padding-bottom:6px; margin-top:18px; margin-bottom:10px;">หยุด / ลา (Leave)</h4>
-    <div style="display:flex; gap:6px; font-size:0.82rem; color:var(--text-muted); padding:0 4px; margin-bottom:6px;">
+    <h4 style="border-bottom: 1px solid var(--border); padding-bottom:6px; margin-top:16px; margin-bottom:10px;">หยุด / ลา (Leave)</h4>
+    <div style="display:flex; gap:6px; font-size:0.8rem; color:var(--text-muted); padding:0 4px; margin-bottom:6px;">
       <div style="flex:1.5;">ชื่อวันหยุด/ลา</div>
-      <div style="width:42px; text-align:center;">สี</div>
-      <div style="width:42px;"></div>
+      <div style="width:40px; text-align:center;">สี</div>
+      <div style="width:40px;"></div>
     </div>
     <div id="leaveSettingsContainer"></div>
     <button class="btn-add-set" onclick="addSettingRow('leave')">+ เพิ่มวันหยุด/ลา</button>
 
     <div style="display:flex; gap:10px; margin-top:16px;">
-      <button class="btn-full btn-secondary" style="margin-top:0;" onclick="document.getElementById('settingsEditorModal').style.display='none'">ยกเลิก</button>
+      <button class="btn-full btn-secondary" style="margin-top:0;" onclick="closeModal('settingsEditorModal')">ยกเลิก</button>
       <button id="btnSaveSettings" class="btn-full" style="margin-top:0;" onclick="previewSettingsSave()">บันทึกข้อมูล</button>
     </div>
   </div>
@@ -645,7 +726,7 @@
     <h3 style="color:var(--jm-red); margin-top:0; text-align:center;">🔑 รีเซ็ต PIN พนักงาน</h3>
     <p style="font-size:0.86rem; color:var(--text-muted); text-align:center;">เมื่อรีเซ็ตแล้ว เจ้าตัวจะต้องยืนยันเบอร์โทรและตั้ง PIN ใหม่ในครั้งถัดไป</p>
     <div class="diff-box" id="pinResetList" style="padding:4px;">กำลังโหลดรายชื่อ...</div>
-    <button class="btn-full btn-secondary" onclick="document.getElementById('pinResetModal').style.display='none'">ปิดหน้าต่าง</button>
+    <button class="btn-full btn-secondary" onclick="closeModal('pinResetModal')">ปิดหน้าต่าง</button>
   </div>
 </div>
 
@@ -653,7 +734,7 @@
   <div class="modal-content">
     <h3 style="color:var(--jm-red); font-size: 1.25rem; margin-top: 0;">📊 ตรวจสอบตารางกะ</h3>
     <div class="diff-box" id="balanceContainer" style="padding:0;"></div>
-    <button class="btn-full btn-secondary" onclick="document.getElementById('balanceModal').style.display='none'">ปิดหน้าต่าง</button>
+    <button class="btn-full btn-secondary" onclick="closeModal('balanceModal')">ปิดหน้าต่าง</button>
   </div>
 </div>
 
@@ -667,37 +748,57 @@
 
   window.cachedDashboardData = [];
   let currentProfile = {};
+  let originalLoadedProfile = {};
   let globalSettings = { work: [], leave: [] };
   let currentSpecialDetails = {};
   let currentEditDay = null;
   let currentEditSelect = null;
-  let dashboardViewMode = "table";
+  let dashboardViewMode = "calendar";
   let badgeIntervalId = null;
 
   const pastelWork = ['#FFF9C4', '#D1ECF1', '#D4EDDA', '#E2D1F9', '#FBE7C6'];
   const pastelLeave = ['#FFCDD2', '#FFE0B2', '#F5F5F5', '#E1BEE7', '#C8E6C9'];
   const personAccentPalette = [
-    '#C8102E', '#007AFF', '#34C759', '#FF9500', '#AF52DE',
-    '#00C7BE', '#FF2D55', '#5856D6', '#A2845E', '#30B0C7'
+    '#C8102E', '#007AFF', '#16A34A', '#F59E0B', '#8B5CF6',
+    '#0EA5E9', '#EC4899', '#F97316', '#14B8A6', '#6366F1'
   ];
   const approverRoles = ["Manager", "Sale_1", "Sale_2", "Apple Expert (ตัวแทนจำหน่าย Apple)"];
 
   // ==========================================
-  // Theme Switcher (ขาว / ดำ)
+  // Modal Scroll Lock Helpers (ห้ามเลื่อนข้างล่างเมื่อมีป๊อปอัป)
+  // ==========================================
+  function openModal(id) {
+    document.getElementById(id).style.display = "flex";
+    document.body.classList.add("modal-open");
+  }
+  function closeModal(id) {
+    document.getElementById(id).style.display = "none";
+    const anyOpen = Array.from(document.querySelectorAll(".modal-overlay")).some(el => el.style.display === "flex");
+    if (!anyOpen) document.body.classList.remove("modal-open");
+  }
+
+  // ==========================================
+  // Theme Switcher
   // ==========================================
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem(THEME_KEY, theme);
     const isDark = (theme === "dark");
     const authBtn = document.getElementById("authThemeBtn");
-    const mainBtn = document.getElementById("mainThemeBtn");
+    const ico = document.getElementById("themeIco");
+    const lbl = document.getElementById("themeLbl");
     if (authBtn) authBtn.innerText = isDark ? "☀️ โหมดขาว" : "🌙 โหมดดำ";
-    if (mainBtn) mainBtn.innerText = isDark ? "☀️ ขาว" : "🌙 ดำ";
+    if (ico) ico.innerText = isDark ? "☀️" : "🌙";
+    if (lbl) lbl.innerText = isDark ? "โหมดขาว" : "โหมดดำ";
   }
 
   function toggleTheme() {
     const cur = document.documentElement.getAttribute("data-theme") || "light";
     applyTheme(cur === "dark" ? "light" : "dark");
+  }
+
+  function formatBranchLabel(code) {
+    return BRANCH_LABELS[code] || code;
   }
 
   // ==========================================
@@ -729,6 +830,7 @@
     let ym = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, '0');
     document.getElementById("dashMonth").value = ym;
     document.getElementById("entryMonth").value = ym;
+    updateDashMonthTitle();
 
     const saved = localStorage.getItem(SESSION_KEY);
     if (saved) {
@@ -736,6 +838,7 @@
         const parsed = JSON.parse(saved);
         if (parsed.token && parsed.exp && Date.now() < parsed.exp) {
           sessionToken = parsed.token;
+          if (parsed.branch) currentBranchCode = parsed.branch;
           const res = await callGasApi("verifySession");
           if (res.success) {
             onLoginSuccess(res.user, res.settings, res.pendingCount, parsed.token, parsed.exp);
@@ -765,6 +868,7 @@
     document.getElementById("authScreen").style.display = "flex";
     document.getElementById("authPanelSetup").classList.remove("active");
     document.getElementById("authPanelLogin").classList.remove("active");
+    document.getElementById("branchDisplayPill").innerText = formatBranchLabel(currentBranchCode);
     if (msg) showAuthError(msg);
     loadBranchPositions(currentBranchCode);
   }
@@ -789,7 +893,7 @@
     const val = document.getElementById("authBranchInput").value.trim();
     if (!val) return showAuthError("กรุณากรอกรหัสสาขา");
     currentBranchCode = val;
-    document.getElementById("branchDisplayPill").innerText = val;
+    document.getElementById("branchDisplayPill").innerText = formatBranchLabel(val);
     document.getElementById("branchEditBox").style.display = "none";
     document.getElementById("authPanelSetup").classList.remove("active");
     document.getElementById("authPanelLogin").classList.remove("active");
@@ -836,7 +940,6 @@
       if (res.hasPin) {
         document.getElementById("loginUserLabel").innerText = pos + (res.displayName && res.displayName !== pos ? " · " + res.displayName : "");
         document.getElementById("authPinInput").value = "";
-        syncPinDots();
         document.getElementById("authPanelLogin").classList.add("active");
       } else {
         document.getElementById("authPhoneInput").value = "";
@@ -850,32 +953,16 @@
     }
   }
 
-  // Keypad Controls
   function pressPinKey(digit) {
     const inp = document.getElementById("authPinInput");
-    if (inp.value.length < 8) {
-      inp.value += digit;
-      syncPinDots();
-    }
+    if (inp.value.length < 8) inp.value += digit;
   }
   function backspacePinKey() {
     const inp = document.getElementById("authPinInput");
     inp.value = inp.value.slice(0, -1);
-    syncPinDots();
   }
   function clearPinKey() {
     document.getElementById("authPinInput").value = "";
-    syncPinDots();
-  }
-  function syncPinDots() {
-    const len = document.getElementById("authPinInput").value.length;
-    const container = document.getElementById("pinDotsDisplay");
-    const count = Math.max(4, len);
-    let html = "";
-    for (let i = 0; i < count; i++) {
-      html += `<span class="pin-dot ${i < len ? 'filled' : ''}"></span>`;
-    }
-    container.innerHTML = html;
   }
 
   async function submitSetupPin() {
@@ -924,17 +1011,16 @@
     currentUser = user;
     sessionToken = token;
     globalSettings = settings || { work: [], leave: [] };
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ token: token, exp: exp }));
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ token: token, exp: exp, branch: currentBranchCode }));
 
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
+    document.getElementById("heroBranchSub").innerText = "สาขา " + formatBranchLabel(currentBranchCode);
 
-    const chip = document.getElementById("userChip");
     const shortPos = user.position.replace(" (ตัวแทนจำหน่าย Apple)", "").replace("Promoter ", "");
-    chip.innerText = (user.nickname ? user.nickname + " · " : "") + shortPos;
-    chip.className = "user-chip" + (user.isStaff ? " staff" : "");
+    document.getElementById("userChipText").innerText =
+      (user.nickname ? user.nickname + " · " : "") + shortPos + (user.isStaff ? " (พนักงาน Jaymart)" : "");
 
-    document.getElementById("btnNotify").style.display = user.isStaff ? "inline-block" : "none";
     document.querySelectorAll(".staff-only").forEach(el => {
       el.style.display = user.isStaff ? "flex" : "none";
     });
@@ -964,8 +1050,23 @@
   }
 
   // ==========================================
-  // Dashboard & Multi-Person Calendar View
+  // Dashboard & Month Navigation (พ.ศ.)
   // ==========================================
+  function updateDashMonthTitle() {
+    const ym = document.getElementById("dashMonth").value.split("-");
+    if (!ym[0] || !ym[1]) return;
+    const d = new Date(parseInt(ym[0], 10), parseInt(ym[1], 10) - 1, 1);
+    document.getElementById("dashMonthTitle").innerText = d.toLocaleString('th-TH', { month: 'long', year: 'numeric' });
+  }
+
+  function stepDashMonth(delta) {
+    const inp = document.getElementById("dashMonth");
+    const ym = inp.value.split("-");
+    const d = new Date(parseInt(ym[0], 10), parseInt(ym[1], 10) - 1 + delta, 1);
+    inp.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, '0');
+    loadDashboard();
+  }
+
   function setDashboardView(mode) {
     dashboardViewMode = mode;
     document.getElementById("btnModeTable").classList.toggle("active", mode === "table");
@@ -1031,9 +1132,9 @@
     const isCurrentMonth = (year === today.getFullYear() && month === (today.getMonth() + 1));
     const todayDate = today.getDate();
 
-    const weekdays = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+    const weekdays = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
     let html = `<div class="cal-grid">`;
-    weekdays.forEach((w, idx) => { html += `<div class="cal-weekday ${idx === 0 ? 'sun' : ''}">${w}</div>`; });
+    weekdays.forEach((w, idx) => { html += `<div class="cal-weekday wd-${idx}">${w}</div>`; });
 
     for (let e = 0; e < firstWeekday; e++) {
       html += `<div class="cal-cell empty"></div>`;
@@ -1058,7 +1159,7 @@
         pillsHtml += `</div>`;
 
         html += `<div class="cal-cell ${isToday ? 'today' : ''}">
-          <div class="cal-day-num"><span>${d}</span>${isToday ? '<span class="cal-today-tag">วันนี้</span>' : ''}</div>
+          <div class="cal-day-num">${isToday ? `<span class="cal-today-circle">${d}</span>` : d}</div>
           ${pillsHtml}
         </div>`;
       }
@@ -1078,7 +1179,7 @@
           if (wObj && (wObj.in || wObj.out)) timeText = `${wObj.in || ""}-${wObj.out || ""}`;
         }
         html += `<div class="cal-cell ${isToday ? 'today' : ''}">
-          <div class="cal-day-num"><span>${d}</span>${isToday ? '<span class="cal-today-tag">วันนี้</span>' : ''}</div>
+          <div class="cal-day-num">${isToday ? `<span class="cal-today-circle">${d}</span>` : d}</div>
           <div>
             ${status ? `<div class="cal-shift-badge" style="background:${bg};">${status}</div>` : `<div style="font-size:0.7rem; color:var(--text-muted); text-align:center;">-</div>`}
             ${timeText ? `<div class="cal-time">${timeText}</div>` : ''}
@@ -1093,7 +1194,7 @@
 
   function openCalDayDetail(dayNum) {
     const ym = document.getElementById("dashMonth").value.split("-");
-    document.getElementById("calDayModalTitle").innerText = `📅 รายละเอียดวันที่ ${dayNum}/${ym[1]}/${ym[0]}`;
+    document.getElementById("calDayModalTitle").innerText = `📅 รายละเอียดวันที่ ${dayNum}/${ym[1]}/${parseInt(ym[0], 10) + 543}`;
     let html = "";
     window.cachedDashboardData.forEach((staff, idx) => {
       const status = staff.days[dayNum - 1] || "-";
@@ -1106,7 +1207,7 @@
       </div>`;
     });
     document.getElementById("calDayModalBody").innerHTML = html;
-    document.getElementById("calDayDetailModal").style.display = "flex";
+    openModal("calDayDetailModal");
   }
 
   function scrollToCurrentDay() {
@@ -1147,8 +1248,12 @@
   function renderLegend() {
     let box = document.getElementById('dynamicLegendBox');
     let html = "";
-    if (globalSettings.leave) globalSettings.leave.forEach(l => { html += `<span class="cell-box" style="width:auto; background:${l.color};">${l.name}</span>`; });
-    if (globalSettings.work) globalSettings.work.forEach(w => { html += `<span class="cell-box" style="width:auto; background:${w.color};">${w.name}</span>`; });
+    if (globalSettings.work) globalSettings.work.forEach(w => {
+      html += `<span class="cal-legend-item"><span class="cal-legend-dot" style="background:${w.color};"></span>${w.name}</span>`;
+    });
+    if (globalSettings.leave) globalSettings.leave.forEach(l => {
+      html += `<span class="cal-legend-item"><span class="cal-legend-dot" style="background:${l.color};"></span>${l.name}</span>`;
+    });
     box.innerHTML = html;
   }
 
@@ -1165,9 +1270,11 @@
   function resetNavButtons() {
     document.getElementById("btnDash").classList.remove("active");
     document.getElementById("btnEntry").classList.remove("active");
+    document.getElementById("btnNotify").classList.remove("active");
   }
 
   async function loadDashboard() {
+    updateDashMonthTitle();
     document.getElementById("loadingMsg").innerHTML = "กำลังโหลดข้อมูลตาราง...";
     document.getElementById("loadingMsg").style.display = "block";
     document.getElementById("dashTableContainer").style.display = "none";
@@ -1211,7 +1318,7 @@
 
   async function showNotifications() {
     if (!currentUser.isStaff) return;
-    resetNavButtons();
+    resetNavButtons(); document.getElementById("btnNotify").classList.add("active");
     document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
     document.getElementById("view-notify").classList.add('active-view');
     document.getElementById("reqListContainer").innerHTML = "กำลังโหลด...";
@@ -1314,12 +1421,21 @@
 
     let box = document.getElementById("balanceContainer");
     if (balanceWarnings.length > 0) box.innerHTML = balanceWarnings.join("");
-    else box.innerHTML = `<div style="text-align:center; padding:20px; color:#2E7D32; font-weight:bold; font-size:1.05rem;">ตรวจสอบตารางกะเรียบร้อย<br>ไม่มีจุดที่ต้องแก้ไข ✅</div>`;
+    else box.innerHTML = `<div style="text-align:center; padding:20px; color:#16A34A; font-weight:bold; font-size:1.05rem;">ตรวจสอบตารางกะเรียบร้อย<br>ไม่มีจุดที่ต้องแก้ไข ✅</div>`;
   }
 
   // ==========================================
-  // Entry / Profile / Schedule Form
+  // Entry / Profile (Read-Only + Request Edit)
   // ==========================================
+  function setProfileInputsDisabled(disabled) {
+    document.querySelectorAll("#profileForm .profile-field").forEach(el => {
+      el.disabled = disabled;
+    });
+    document.getElementById("profileReadBadge").style.display = disabled ? "block" : "none";
+    document.getElementById("profileReadActions").style.display = disabled ? "flex" : "none";
+    document.getElementById("profileEditActions").style.display = disabled ? "none" : "flex";
+  }
+
   async function checkPosition() {
     let pos = document.getElementById("positionSelect").value;
     if (!pos) return alert("เลือกตำแหน่งด้วยครับ");
@@ -1333,7 +1449,7 @@
       btn.disabled = false;
       document.getElementById("positionSelect").disabled = true;
       document.getElementById("profileForm").style.display = "block";
-      currentProfile.position = pos;
+      currentProfile = { position: pos };
       currentSpecialDetails = {};
 
       let isCore = approverRoles.some(r => pos.includes(r));
@@ -1341,18 +1457,33 @@
 
       const res = apiRes.profile || {};
       if (res.found) {
-        document.getElementById("p_empId").value = res.empId || "";
-        document.getElementById("p_name").value = res.name;
-        document.getElementById("p_surname").value = res.surname;
-        document.getElementById("p_nickname").value = res.nickname;
-        document.getElementById("p_phone").value = res.phone;
-        document.getElementById("p_restDay").value = res.restDay;
+        originalLoadedProfile = Object.assign({}, res);
+        fillProfileInputs(res);
       }
+      setProfileInputsDisabled(true);
     } catch (e) {
       alert("เกิดข้อผิดพลาด: " + e.message);
       btn.disabled = false;
       btn.innerText = "ดึงข้อมูล";
     }
+  }
+
+  function fillProfileInputs(res) {
+    document.getElementById("p_empId").value = res.empId || "";
+    document.getElementById("p_name").value = res.name || "";
+    document.getElementById("p_surname").value = res.surname || "";
+    document.getElementById("p_nickname").value = res.nickname || "";
+    document.getElementById("p_phone").value = res.phone || "";
+    document.getElementById("p_restDay").value = res.restDay || "จันทร์";
+  }
+
+  function enableProfileEdit() {
+    setProfileInputsDisabled(false);
+  }
+
+  function cancelProfileEdit() {
+    fillProfileInputs(originalLoadedProfile);
+    setProfileInputsDisabled(true);
   }
 
   function cancelProfileSelect() {
@@ -1364,31 +1495,49 @@
     currentProfile = {};
   }
 
-  async function saveProfile() {
-    let pos = currentProfile.position;
-    let empId = document.getElementById("p_empId").value;
-    let isCore = approverRoles.some(r => pos.includes(r));
-    if (isCore && empId.trim() === "") return alert("กรุณาระบุรหัสพนักงานของท่าน");
-
-    currentProfile.empId = empId;
+  function readProfileFromInputs() {
+    currentProfile.empId = document.getElementById("p_empId").value;
     currentProfile.name = document.getElementById("p_name").value;
     currentProfile.surname = document.getElementById("p_surname").value;
     currentProfile.nickname = document.getElementById("p_nickname").value;
     currentProfile.phone = document.getElementById("p_phone").value;
     currentProfile.restDay = document.getElementById("p_restDay").value;
+  }
 
-    const btn = document.getElementById("btnSaveProfile");
-    btn.disabled = true; btn.innerText = "⏳ กำลังบันทึก...";
+  function proceedToSchedule() {
+    readProfileFromInputs();
+    let isCore = approverRoles.some(r => currentProfile.position.includes(r));
+    if (isCore && currentProfile.empId.trim() === "") {
+      return alert("กรุณากด 'ขอแก้ไขข้อมูล' เพื่อระบุรหัสพนักงานของท่านก่อน");
+    }
+    document.getElementById("staffNameDisplay").innerText = currentProfile.nickname ? `(${currentProfile.nickname})` : `(${currentProfile.position})`;
+    document.getElementById("step1").style.display = "none";
+    document.getElementById("step2").style.display = "block";
+    fetchExistingCalendar();
+  }
+
+  async function submitProfileEdit() {
+    readProfileFromInputs();
+    let isCore = approverRoles.some(r => currentProfile.position.includes(r));
+    if (isCore && currentProfile.empId.trim() === "") return alert("กรุณาระบุรหัสพนักงานของท่าน");
+
+    const btn = document.getElementById("btnSubmitProfileEdit");
+    btn.disabled = true; btn.innerText = "⏳ กำลังส่งข้อมูล...";
     try {
-      await callGasApi("saveStaffProfile", { profile: currentProfile });
-      document.getElementById("staffNameDisplay").innerText = currentProfile.nickname ? `(${currentProfile.nickname})` : `(${pos})`;
-      document.getElementById("step1").style.display = "none";
-      document.getElementById("step2").style.display = "block";
-      fetchExistingCalendar();
+      const res = await callGasApi("saveStaffProfile", { profile: currentProfile });
+      alert(res.msg || "เรียบร้อย");
+      if (res.direct) {
+        originalLoadedProfile = Object.assign({}, currentProfile);
+        setProfileInputsDisabled(true);
+      } else {
+        // Promoter: คืนค่าเดิมที่อนุมัติแล้วกลับมาก่อนจนกว่าพนักงาน Jaymart จะอนุมัติ
+        fillProfileInputs(originalLoadedProfile);
+        setProfileInputsDisabled(true);
+      }
     } catch (e) {
-      alert("บันทึกข้อมูลส่วนตัวไม่สำเร็จ: " + e.message);
+      alert("บันทึกไม่สำเร็จ: " + e.message);
     } finally {
-      btn.disabled = false; btn.innerText = "ยืนยัน & ไปลงกะ";
+      btn.disabled = false; btn.innerText = "บันทึก / ส่งคำขอแก้ไข";
     }
   }
 
@@ -1478,20 +1627,20 @@
       document.getElementById("trainTimeIn").value = "";
       document.getElementById("trainTimeOut").value = "";
       document.querySelector('input[name="trainInform"][value="แจ้งให้ทราบเรียบร้อย"]').checked = true;
-      document.getElementById("trainingModal").style.display = "flex";
+      openModal("trainingModal");
     }
     else if (isPC && (dayOfWeek === 0 || dayOfWeek === 6) && isLeave) {
       if (!exemptLeaves.includes(val) && !isInit) {
         currentEditDay = dayNum; currentEditSelect = sel;
         document.getElementById("weekendReasonInput").value = "";
-        document.getElementById("reasonModal").style.display = "flex";
+        openModal("reasonModal");
       }
     }
     sel.style.backgroundColor = getColorForStatus(val);
   }
 
   function cancelReasonModal() {
-    document.getElementById("reasonModal").style.display = "none";
+    closeModal("reasonModal");
     let def = (globalSettings.work && globalSettings.work.length > 0) ? globalSettings.work[0].name : "เข้ากะเช้า 10.00น.";
     currentEditSelect.value = def;
     currentEditSelect.style.backgroundColor = getColorForStatus(def);
@@ -1502,11 +1651,11 @@
     let reason = document.getElementById("weekendReasonInput").value;
     if (!reason) return alert("กรุณาระบุเหตุผลในการหยุดเสาร์-อาทิตย์");
     currentSpecialDetails[currentEditDay] = { type: 'reason', text: reason };
-    document.getElementById("reasonModal").style.display = "none";
+    closeModal("reasonModal");
   }
 
   function cancelTrainingModal() {
-    document.getElementById("trainingModal").style.display = "none";
+    closeModal("trainingModal");
     let def = (globalSettings.work && globalSettings.work.length > 0) ? globalSettings.work[0].name : "เข้ากะเช้า 10.00น.";
     currentEditSelect.value = def;
     currentEditSelect.style.backgroundColor = getColorForStatus(def);
@@ -1524,7 +1673,7 @@
     let displayDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
 
     currentSpecialDetails[currentEditDay] = { type: 'training', date: displayDate, duration: `${tIn} - ${tOut}`, informed: inf };
-    document.getElementById("trainingModal").style.display = "none";
+    closeModal("trainingModal");
   }
 
   async function executeSave() {
@@ -1573,16 +1722,24 @@
   }
 
   // ==========================================
-  // Approvals / Settings (with Color Picker) / Reset PIN
+  // Approvals / Settings / Reset PIN
   // ==========================================
   function renderRequests(reqs) {
     let box = document.getElementById("reqListContainer");
-    if (!reqs || reqs.length === 0) return box.innerHTML = "<p style='text-align:center; color:var(--text-muted); font-size:1.05rem;'>ไม่มีคำขอค้างอยู่</p>";
+    if (!reqs || reqs.length === 0) return box.innerHTML = "<p style='text-align:center; color:var(--text-muted); font-size:1.02rem;'>ไม่มีคำขอค้างอยู่</p>";
     let html = "";
     reqs.forEach(r => {
       let shortPosReq = r.position.replace(" (ตัวแทนจำหน่าย Apple)", "");
-      html += `<div class="req-item"><div><strong style="font-size:1.02rem;">${shortPosReq}</strong><br><span style="font-size:0.86rem; color:var(--text-muted);">เดือน: ${r.month}/${r.year} | เวลาส่ง: ${r.time}</span></div>
-        <button class="btn-nav active" style="font-size:0.88rem; padding: 9px 14px; flex:none;" onclick="openApprovalModal('${r.id}', '${shortPosReq} (${r.name})')">ตรวจสอบ</button></div>`;
+      let typeBadge = (r.reqType === "profile_update")
+        ? `<span style="background:var(--jm-red-soft); color:var(--jm-red); padding:2px 8px; border-radius:8px; font-size:0.75rem; font-weight:700;">แก้ไขข้อมูลส่วนตัว</span>`
+        : `<span style="background:var(--surface); border:1px solid var(--border); padding:2px 8px; border-radius:8px; font-size:0.75rem; font-weight:600;">ตารางกะ ${r.month}/${r.year}</span>`;
+      html += `<div class="req-item">
+        <div>
+          <strong style="font-size:1rem;">${shortPosReq}</strong> ${typeBadge}<br>
+          <span style="font-size:0.84rem; color:var(--text-muted);">${r.name} · เวลาส่ง: ${r.time}</span>
+        </div>
+        <button class="btn-full" style="width:auto; padding:8px 14px; margin-top:0; font-size:0.86rem; flex:none;" onclick="openApprovalModal('${r.id}', '${shortPosReq} (${r.name})')">ตรวจสอบ</button>
+      </div>`;
     });
     box.innerHTML = html;
   }
@@ -1592,14 +1749,43 @@
     activeRequestId = id;
     document.getElementById("modalTarget").innerText = targetName;
     document.getElementById("diffContainer").innerHTML = "<p style='text-align:center; color:var(--text-muted);'>⏳ กำลังเปรียบเทียบข้อมูล...</p>";
-    document.getElementById("approvalModal").style.display = "flex";
+    openModal("approvalModal");
 
     try {
       const apiRes = await callGasApi("getScheduleDiff", { id: id });
       const res = apiRes.diff || {};
       if (res.error) return document.getElementById("diffContainer").innerHTML = `<p style="color:var(--jm-red);">${res.error}</p>`;
+
+      if (res.reqType === "profile_update") {
+        const oldP = res.oldProfile || {};
+        const newP = res.newProfile || {};
+        const fields = [
+          { k: "name", l: "ชื่อ" },
+          { k: "surname", l: "สกุล" },
+          { k: "nickname", l: "ชื่อเล่น" },
+          { k: "phone", l: "เบอร์โทร" },
+          { k: "restDay", l: "วันหยุดประจำ" },
+          { k: "empId", l: "รหัสพนักงาน" }
+        ];
+        let html = `<p style="font-weight:700; color:var(--jm-red); margin:0 0 8px;">📝 คำขอแก้ไขข้อมูลส่วนตัว</p>`;
+        let changed = 0;
+        fields.forEach(f => {
+          const o = (oldP[f.k] || "-").toString();
+          const n = (newP[f.k] || "-").toString();
+          if (o !== n) {
+            changed++;
+            html += `<div style="margin-bottom:7px; border-bottom:1px dashed var(--border); padding-bottom:6px;">
+              <strong>${f.l}:</strong> <span style="color:var(--text-muted); text-decoration:line-through;">${o}</span> ➡️ <span style="color:var(--jm-red); font-weight:700;">${n}</span>
+            </div>`;
+          }
+        });
+        if (changed === 0) html += `<p style="color:var(--text-muted); margin:0;">ไม่มีข้อมูลที่เปลี่ยนแปลง</p>`;
+        document.getElementById("diffContainer").innerHTML = html;
+        return;
+      }
+
       let html = "";
-      if (res.isNew) html = `<p style="color:#2E7D32; font-weight:bold; text-align:center; margin:0;">📝 เป็นการลงตารางใหม่ทั้งหมดในเดือนนี้</p>`;
+      if (res.isNew) html = `<p style="color:#16A34A; font-weight:bold; text-align:center; margin:0;">📝 เป็นการลงตารางใหม่ทั้งหมดในเดือนนี้</p>`;
       else if (!res.changes || res.changes.length === 0) html = `<p style="color:var(--text-muted); text-align:center; margin:0;">ไม่มีการเปลี่ยนแปลงจากตารางเดิม</p>`;
       else {
         res.changes.forEach(c => {
@@ -1607,8 +1793,8 @@
           let nVal = c.newVal.replace("(10:00)", "10.00น.").replace("(11:00)", "11.00น.");
           let detailHtml = "";
           if (c.detail) {
-            if (c.detail.type === 'reason') detailHtml = `<div style="color:var(--jm-red); font-size:0.85rem; margin-top:4px;"><b>📝 เหตุผล:</b> ${c.detail.text}</div>`;
-            else if (c.detail.type === 'training') detailHtml = `<div style="color:var(--jm-red); font-size:0.85rem; margin-top:4px;"><b>🎓 อบรม:</b> ${c.detail.date} | เริ่ม ${c.detail.duration}<br><b>การแจ้ง:</b> ${c.detail.informed}</div>`;
+            if (c.detail.type === 'reason') detailHtml = `<div style="color:var(--jm-red); font-size:0.84rem; margin-top:4px;"><b>📝 เหตุผล:</b> ${c.detail.text}</div>`;
+            else if (c.detail.type === 'training') detailHtml = `<div style="color:var(--jm-red); font-size:0.84rem; margin-top:4px;"><b>🎓 อบรม:</b> ${c.detail.date} | เริ่ม ${c.detail.duration}<br><b>การแจ้ง:</b> ${c.detail.informed}</div>`;
           }
           html += `<div style="margin-bottom: 8px; border-bottom: 1px dashed var(--border); padding-bottom: 8px;"><strong>วันที่ ${c.day}:</strong> <span style="color:var(--text-muted); text-decoration:line-through;">${oVal}</span> ➡️ <span style="color:var(--jm-red); font-weight:bold;">${nVal}</span>${detailHtml}</div>`;
         });
@@ -1628,7 +1814,7 @@
     try {
       const res = await callGasApi("processApproval", { id: activeRequestId, decision: decision });
       alert(res.msg);
-      document.getElementById("approvalModal").style.display = "none";
+      closeModal("approvalModal");
       showNotifications();
     } catch (e) {
       alert("❌ ข้อผิดพลาด: " + e.message);
@@ -1640,7 +1826,7 @@
 
   function openSettingsEditor() {
     if (!currentUser || !currentUser.isStaff) return;
-    document.getElementById('settingsEditorModal').style.display = 'flex';
+    openModal("settingsEditorModal");
     renderSettingsForms();
   }
 
@@ -1706,7 +1892,7 @@
       const res = await callGasApi("saveSettingsData", { payload: { work: newWork, leave: newLeave } });
       alert(res.msg);
       if (res.success) {
-        document.getElementById('settingsEditorModal').style.display = 'none';
+        closeModal('settingsEditorModal');
         loadDashboard();
       }
     } catch (e) {
@@ -1718,7 +1904,7 @@
 
   async function openPinResetModal() {
     if (!currentUser || !currentUser.isStaff) return;
-    document.getElementById("pinResetModal").style.display = "flex";
+    openModal("pinResetModal");
     const box = document.getElementById("pinResetList");
     box.innerHTML = "<p style='text-align:center; color:var(--text-muted);'>⏳ กำลังโหลดรายชื่อ...</p>";
     try {
@@ -1731,7 +1917,7 @@
         html += `<div class="req-item" style="padding:12px;">
           <div><strong>${label}</strong><br><small style="color:var(--text-muted);">${sub || '-'}</small></div>
           ${item.hasPin
-            ? `<button class="btn-logout" style="padding:8px 12px;" onclick="confirmResetPin('${item.position.replace(/'/g, "\\'")}')">รีเซ็ต PIN</button>`
+            ? `<button class="btn-full" style="width:auto; padding:7px 12px; margin-top:0; font-size:0.8rem; background:#111;" onclick="confirmResetPin('${item.position.replace(/'/g, "\\'")}')">รีเซ็ต PIN</button>`
             : `<span style="font-size:0.8rem; color:var(--text-muted);">ยังไม่ตั้ง PIN</span>`}
         </div>`;
       });
@@ -1769,7 +1955,7 @@
     if (globalSettings && globalSettings.leave) globalSettings.leave.forEach(l => pdfShortTexts[l.name] = { short: (l.name.includes('หยุด') ? 'หยุด' : l.name.substring(0, 6)), bg: l.color });
     if (globalSettings && globalSettings.work) globalSettings.work.forEach(w => pdfShortTexts[w.name] = { short: w.name, bg: w.color });
 
-    let pdfHtml = `<div class="p-header"><div><h1>ตารางเวรและวันหยุดพนักงาน</h1><p>(Staff Shift Management)</p></div><div class="p-header-right">สาขา โรบินสันสุรินทร์ ชั้น 2<br>ประจำเดือน ${monthName}</div></div><div class="p-rules"><strong>⚠️ กฎ:</strong> 1. ปิดระบบวันที่ 5 | 2. PC ห้ามหยุด ส-อา | 3. สลับหยุดกับคนหยุดประจำเท่านั้น</div><div class="p-legend"><strong>สัญลักษณ์:</strong>`;
+    let pdfHtml = `<div class="p-header"><div><h1>ตารางเวรและวันหยุดพนักงาน</h1><p>(Staff Shift Management)</p></div><div class="p-header-right">สาขา ${formatBranchLabel(currentBranchCode)}<br>ประจำเดือน ${monthName}</div></div><div class="p-rules"><strong>⚠️ กฎ:</strong> 1. ปิดระบบวันที่ 5 | 2. PC ห้ามหยุด ส-อา | 3. สลับหยุดกับคนหยุดประจำเท่านั้น</div><div class="p-legend"><strong>สัญลักษณ์:</strong>`;
     Object.keys(pdfShortTexts).forEach(key => { pdfHtml += `<span class="p-badge" style="background:${pdfShortTexts[key].bg} !important;">${pdfShortTexts[key].short}</span>`; });
     pdfHtml += `</div><div class="p-staff-box"><div class="p-staff-title">รายชื่อพนักงาน</div>`;
     dataArr.forEach(staff => {
