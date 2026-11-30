@@ -428,46 +428,59 @@
       <option value="">⏳ กำลังโหลดรายชื่อตำแหน่ง...</option>
     </select>
 
-    <!-- เข้าครั้งแรก: เบอร์โทร + ตั้ง PIN -->
-    <div id="authPanelSetup" class="auth-subpanel">
-      <div style="background:var(--jm-red-soft); padding:10px 12px; border-radius:10px; margin-bottom:12px; font-size:0.85rem;">
-        <strong>เข้าใช้งานครั้งแรก:</strong> ยืนยันเบอร์โทรในระบบเพื่อตั้ง PIN (4–8 หลัก)
-      </div>
-      <label style="font-weight:600; font-size:0.86rem; display:block; margin-bottom:4px;">📱 เบอร์โทรศัพท์ที่ลงทะเบียน</label>
-      <input type="tel" id="authPhoneInput" placeholder="กรอกเบอร์โทรศัพท์" autocomplete="off">
 
-      <label style="font-weight:600; font-size:0.86rem; display:block; margin-bottom:4px;">🔐 ตั้ง PIN (ตัวเลข 4–8 หลัก)</label>
-      <input type="password" inputmode="numeric" id="authNewPinInput" placeholder="ตั้ง PIN 4–8 หลัก" maxlength="8" autocomplete="new-password">
+  </div>
+</div>
 
-      <label style="font-weight:600; font-size:0.86rem; display:block; margin-bottom:4px;">🔐 ยืนยัน PIN อีกครั้ง</label>
-      <input type="password" inputmode="numeric" id="authConfirmPinInput" placeholder="กรอก PIN ซ้ำอีกครั้ง" maxlength="8" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitSetupPin()">
+<!-- Auth Popup: Setup PIN (เข้าครั้งแรก) -->
+<div class="modal-overlay" id="authSetupModal">
+  <div class="modal-content" style="text-align:left; max-width:420px;">
+    <h3 style="color:var(--jm-red); margin-top:0; text-align:center;">🔐 ตั้ง PIN เข้าใช้งานครั้งแรก</h3>
+    <div id="setupUserLabel" style="text-align:center; font-weight:600; font-size:0.92rem; margin-bottom:10px;"></div>
+    <div id="authSetupError" class="auth-error"></div>
+    <label style="font-weight:600; font-size:0.86rem; display:block; margin-bottom:4px;">📱 เบอร์โทรศัพท์ที่ลงทะเบียน</label>
+    <input type="tel" id="authPhoneInput" placeholder="กรอกเบอร์โทรศัพท์" autocomplete="off">
 
-      <button class="btn-full" id="btnSetupPin" onclick="submitSetupPin()">ยืนยัน & เข้าสู่ระบบ</button>
+    <label style="font-weight:600; font-size:0.86rem; display:block; margin-bottom:4px;">🔑 ตั้ง PIN</label>
+    <input type="password" inputmode="numeric" id="authNewPinInput" placeholder="กรอก PIN" maxlength="8" autocomplete="new-password">
+
+    <label style="font-weight:600; font-size:0.86rem; display:block; margin-bottom:4px;">🔑 ยืนยัน PIN อีกครั้ง</label>
+    <input type="password" inputmode="numeric" id="authConfirmPinInput" placeholder="กรอก PIN ซ้ำ" maxlength="8" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitSetupPin()">
+
+    <div style="display:flex; gap:10px; margin-top:8px;">
+      <button class="btn-full btn-secondary" style="margin-top:0;" onclick="closeAuthModal('authSetupModal')">ยกเลิก</button>
+      <button class="btn-full" style="margin-top:0; flex:1.5;" id="btnSetupPin" onclick="submitSetupPin()">ยืนยัน & เข้าสู่ระบบ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Auth Popup: Login PIN Keypad -->
+<div class="modal-overlay" id="authPinModal">
+  <div class="modal-content" style="max-width:400px;">
+    <div style="font-size:0.95rem; font-weight:700; margin-bottom:10px; color:var(--jm-red);" id="loginUserLabel"></div>
+    <div id="authPinError" class="auth-error" style="text-align:left;"></div>
+    <input type="password" inputmode="numeric" id="authPinInput" placeholder="กรอก PIN" maxlength="8" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitLoginPin()" style="text-align:center; font-size:1.3rem; letter-spacing:4px; margin-bottom:10px;">
+
+    <div class="keypad-grid">
+      <button type="button" class="key-btn" onclick="pressPinKey('1')">1</button>
+      <button type="button" class="key-btn" onclick="pressPinKey('2')">2</button>
+      <button type="button" class="key-btn" onclick="pressPinKey('3')">3</button>
+      <button type="button" class="key-btn" onclick="pressPinKey('4')">4</button>
+      <button type="button" class="key-btn" onclick="pressPinKey('5')">5</button>
+      <button type="button" class="key-btn" onclick="pressPinKey('6')">6</button>
+      <button type="button" class="key-btn" onclick="pressPinKey('7')">7</button>
+      <button type="button" class="key-btn" onclick="pressPinKey('8')">8</button>
+      <button type="button" class="key-btn" onclick="pressPinKey('9')">9</button>
+      <button type="button" class="key-btn key-fn" onclick="clearPinKey()">ล้าง</button>
+      <button type="button" class="key-btn" onclick="pressPinKey('0')">0</button>
+      <button type="button" class="key-btn key-fn" onclick="backspacePinKey()">⌫</button>
     </div>
 
-    <!-- เคยตั้งแล้ว: แป้นตัวเลข -->
-    <div id="authPanelLogin" class="auth-subpanel">
-      <div style="text-align:center; font-size:0.9rem; font-weight:600; margin-bottom:10px;" id="loginUserLabel"></div>
-      <input type="password" inputmode="numeric" id="authPinInput" placeholder="กรอก PIN (4–8 หลัก)" maxlength="8" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitLoginPin()" style="text-align:center; font-size:1.25rem; letter-spacing:4px; margin-bottom:10px;">
-
-      <div class="keypad-grid">
-        <button type="button" class="key-btn" onclick="pressPinKey('1')">1</button>
-        <button type="button" class="key-btn" onclick="pressPinKey('2')">2</button>
-        <button type="button" class="key-btn" onclick="pressPinKey('3')">3</button>
-        <button type="button" class="key-btn" onclick="pressPinKey('4')">4</button>
-        <button type="button" class="key-btn" onclick="pressPinKey('5')">5</button>
-        <button type="button" class="key-btn" onclick="pressPinKey('6')">6</button>
-        <button type="button" class="key-btn" onclick="pressPinKey('7')">7</button>
-        <button type="button" class="key-btn" onclick="pressPinKey('8')">8</button>
-        <button type="button" class="key-btn" onclick="pressPinKey('9')">9</button>
-        <button type="button" class="key-btn key-fn" onclick="clearPinKey()">ล้าง</button>
-        <button type="button" class="key-btn" onclick="pressPinKey('0')">0</button>
-        <button type="button" class="key-btn key-fn" onclick="backspacePinKey()">⌫</button>
-      </div>
-
-      <button class="btn-full" id="btnLoginPin" onclick="submitLoginPin()">ยืนยันเข้าสู่ระบบ</button>
-      <p style="font-size:0.78rem; color:var(--text-muted); text-align:center; margin:10px 0 0;">ลืม PIN? ติดต่อ Manager / พนักงาน Jaymart เพื่อรีเซ็ต</p>
+    <div style="display:flex; gap:10px;">
+      <button class="btn-full btn-secondary" style="margin-top:0;" onclick="closeAuthModal('authPinModal')">ยกเลิก</button>
+      <button class="btn-full" style="margin-top:0; flex:1.5;" id="btnLoginPin" onclick="submitLoginPin()">เข้าสู่ระบบ</button>
     </div>
+    <p style="font-size:0.78rem; color:var(--text-muted); text-align:center; margin:10px 0 0;">ลืม PIN? ติดต่อ Manager / พนักงาน Jaymart เพื่อรีเซ็ต</p>
   </div>
 </div>
 
@@ -832,16 +845,16 @@
     document.getElementById("entryMonth").value = ym;
     updateDashMonthTitle();
 
-    const saved = localStorage.getItem(SESSION_KEY);
+    const saved = sessionStorage.getItem(SESSION_KEY);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (parsed.token && parsed.exp && Date.now() < parsed.exp) {
           sessionToken = parsed.token;
           if (parsed.branch) currentBranchCode = parsed.branch;
-          const res = await callGasApi("verifySession");
+          const res = await callGasApi("verifySession", { year: today.getFullYear(), month: today.getMonth() + 1 });
           if (res.success) {
-            onLoginSuccess(res.user, res.settings, res.pendingCount, parsed.token, parsed.exp);
+            onLoginSuccess(res.user, res.settings, res.pendingCount, parsed.token, parsed.exp, res.dashboardData);
             return;
           }
         }
@@ -862,12 +875,12 @@
   function clearSessionAndShowAuth(msg = "") {
     sessionToken = null;
     currentUser = null;
-    localStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
     if (badgeIntervalId) { clearInterval(badgeIntervalId); badgeIntervalId = null; }
     document.getElementById("mainApp").style.display = "none";
     document.getElementById("authScreen").style.display = "flex";
-    document.getElementById("authPanelSetup").classList.remove("active");
-    document.getElementById("authPanelLogin").classList.remove("active");
+    closeModal("authSetupModal");
+    closeModal("authPinModal");
     document.getElementById("branchDisplayPill").innerText = formatBranchLabel(currentBranchCode);
     if (msg) showAuthError(msg);
     loadBranchPositions(currentBranchCode);
@@ -895,8 +908,8 @@
     currentBranchCode = val;
     document.getElementById("branchDisplayPill").innerText = formatBranchLabel(val);
     document.getElementById("branchEditBox").style.display = "none";
-    document.getElementById("authPanelSetup").classList.remove("active");
-    document.getElementById("authPanelLogin").classList.remove("active");
+    closeModal("authSetupModal");
+    closeModal("authPinModal");
     loadBranchPositions(val);
   }
 
@@ -917,6 +930,8 @@
         return iA - iB;
       });
       window.allBranchPositions = sorted;
+      window.branchAuthMap = {};
+      (res.items || []).forEach(it => { window.branchAuthMap[it.position] = it; });
       sel.innerHTML = '<option value="">-- เลือกตำแหน่ง / แบรนด์ของท่าน --</option>';
       sorted.forEach(p => sel.add(new Option(p, p)));
     } catch (e) {
@@ -925,31 +940,48 @@
     }
   }
 
+  function closeAuthModal(id) {
+    closeModal(id);
+    document.getElementById("authPositionSelect").value = "";
+  }
+
+  function showModalError(boxId, msg) {
+    const box = document.getElementById(boxId);
+    if (!msg) { box.style.display = "none"; return; }
+    box.innerText = msg;
+    box.style.display = "block";
+  }
+
   async function onAuthPositionSelected() {
     showAuthError("");
     const pos = document.getElementById("authPositionSelect").value;
-    document.getElementById("authPanelSetup").classList.remove("active");
-    document.getElementById("authPanelLogin").classList.remove("active");
     if (!pos) return;
 
-    try {
-      const res = await callGasApi("checkAuthStatus", { branchCode: currentBranchCode, position: pos });
-      if (!res.success) return showAuthError(res.msg);
-      authTempPos = pos;
-
-      if (res.hasPin) {
-        document.getElementById("loginUserLabel").innerText = pos + (res.displayName && res.displayName !== pos ? " · " + res.displayName : "");
-        document.getElementById("authPinInput").value = "";
-        document.getElementById("authPanelLogin").classList.add("active");
-      } else {
-        document.getElementById("authPhoneInput").value = "";
-        document.getElementById("authNewPinInput").value = "";
-        document.getElementById("authConfirmPinInput").value = "";
-        document.getElementById("authPanelSetup").classList.add("active");
-        setTimeout(() => document.getElementById("authPhoneInput").focus(), 100);
+    let info = window.branchAuthMap ? window.branchAuthMap[pos] : null;
+    if (!info) {
+      try {
+        const res = await callGasApi("checkAuthStatus", { branchCode: currentBranchCode, position: pos });
+        if (!res.success) return showAuthError(res.msg);
+        info = res;
+      } catch (e) {
+        return showAuthError("ตรวจสอบสิทธิ์ไม่สำเร็จ: " + e.message);
       }
-    } catch (e) {
-      showAuthError("ตรวจสอบสิทธิ์ไม่สำเร็จ: " + e.message);
+    }
+
+    authTempPos = pos;
+    if (info.hasPin) {
+      showModalError("authPinError", "");
+      document.getElementById("loginUserLabel").innerText = pos + (info.displayName && info.displayName !== pos ? " · " + info.displayName : "");
+      document.getElementById("authPinInput").value = "";
+      openModal("authPinModal");
+    } else {
+      showModalError("authSetupError", "");
+      document.getElementById("setupUserLabel").innerText = pos;
+      document.getElementById("authPhoneInput").value = "";
+      document.getElementById("authNewPinInput").value = "";
+      document.getElementById("authConfirmPinInput").value = "";
+      openModal("authSetupModal");
+      setTimeout(() => document.getElementById("authPhoneInput").focus(), 120);
     }
   }
 
@@ -966,52 +998,69 @@
   }
 
   async function submitSetupPin() {
+    showModalError("authSetupError", "");
     const phone = document.getElementById("authPhoneInput").value.trim();
     const p1 = document.getElementById("authNewPinInput").value.trim();
     const p2 = document.getElementById("authConfirmPinInput").value.trim();
-    if (!phone) return showAuthError("กรุณากรอกเบอร์โทรศัพท์");
-    if (p1.length < 4 || p1.length > 8 || p1.includes(" ")) return showAuthError("PIN ต้องยาว 4–8 หลัก (ห้ามมีเว้นวรรค)");
-    if (p1 !== p2) return showAuthError("PIN ทั้งสองช่องไม่ตรงกัน");
+    if (!phone) return showModalError("authSetupError", "กรุณากรอกเบอร์โทรศัพท์");
+    if (p1.length < 4 || p1.length > 8 || p1.includes(" ")) return showModalError("authSetupError", "PIN ต้องยาว 4–8 หลัก (ห้ามมีเว้นวรรค)");
+    if (p1 !== p2) return showModalError("authSetupError", "PIN ทั้งสองช่องไม่ตรงกัน");
 
+    const ym = document.getElementById("dashMonth").value.split("-");
     const btn = document.getElementById("btnSetupPin");
     btn.disabled = true; btn.innerText = "⏳ กำลังบันทึก...";
     try {
-      const res = await callGasApi("setupPin", { branchCode: currentBranchCode, position: authTempPos, phone: phone, pin: p1 });
-      if (!res.success) showAuthError(res.msg);
-      else onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry);
+      const res = await callGasApi("setupPin", {
+        branchCode: currentBranchCode, position: authTempPos, phone: phone, pin: p1,
+        year: ym[0], month: ym[1]
+      });
+      if (!res.success) showModalError("authSetupError", res.msg);
+      else {
+        closeModal("authSetupModal");
+        onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData);
+      }
     } catch (e) {
-      showAuthError("เกิดข้อผิดพลาด: " + e.message);
+      showModalError("authSetupError", "เกิดข้อผิดพลาด: " + e.message);
     } finally {
       btn.disabled = false; btn.innerText = "ยืนยัน & เข้าสู่ระบบ";
     }
   }
 
   async function submitLoginPin() {
+    showModalError("authPinError", "");
     const pin = document.getElementById("authPinInput").value.trim();
-    if (!pin) return showAuthError("กรุณากดหรือพิมพ์ PIN");
+    if (!pin) return showModalError("authPinError", "กรุณากดหรือพิมพ์ PIN");
+    const ym = document.getElementById("dashMonth").value.split("-");
     const btn = document.getElementById("btnLoginPin");
     btn.disabled = true; btn.innerText = "⏳ กำลังเข้าสู่ระบบ...";
     try {
-      const res = await callGasApi("loginWithPin", { branchCode: currentBranchCode, position: authTempPos, pin: pin });
+      const res = await callGasApi("loginWithPin", {
+        branchCode: currentBranchCode, position: authTempPos, pin: pin,
+        year: ym[0], month: ym[1]
+      });
       if (!res.success) {
-        showAuthError(res.msg);
+        showModalError("authPinError", res.msg);
         clearPinKey();
-        if (res.needSetup) setTimeout(() => onAuthPositionSelected(), 1200);
+        if (res.needSetup) {
+          closeModal("authPinModal");
+          setTimeout(() => onAuthPositionSelected(), 400);
+        }
       } else {
-        onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry);
+        closeModal("authPinModal");
+        onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData);
       }
     } catch (e) {
-      showAuthError("เกิดข้อผิดพลาด: " + e.message);
+      showModalError("authPinError", "เกิดข้อผิดพลาด: " + e.message);
     } finally {
-      btn.disabled = false; btn.innerText = "ยืนยันเข้าสู่ระบบ";
+      btn.disabled = false; btn.innerText = "เข้าสู่ระบบ";
     }
   }
 
-  function onLoginSuccess(user, settings, pendingCount, token, exp) {
+  function onLoginSuccess(user, settings, pendingCount, token, exp, initialDashData) {
     currentUser = user;
     sessionToken = token;
     globalSettings = settings || { work: [], leave: [] };
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ token: token, exp: exp, branch: currentBranchCode }));
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: token, exp: exp, branch: currentBranchCode }));
 
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
@@ -1031,7 +1080,16 @@
     if (user.isStaff && !badgeIntervalId) {
       badgeIntervalId = setInterval(updateBadgeCount, 30000);
     }
-    showDashboard();
+
+    if (initialDashData) {
+      resetNavButtons(); document.getElementById("btnDash").classList.add("active");
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
+      document.getElementById("view-dashboard").classList.add('active-view');
+      updateDashMonthTitle();
+      renderDashboard(initialDashData);
+    } else {
+      showDashboard();
+    }
   }
 
   function populateEntryPositions() {
