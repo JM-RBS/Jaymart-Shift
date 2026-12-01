@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Jaymart Shift · 1480 RBS-Surin FL.2</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script>
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxEeT88cp3HWwPwvo1VI8xo2l2dInsecLf0wi7IEmNAFdGdDN4OMMUGppLceaeg8LbE4g/exec";
     const DEFAULT_BRANCH_CODE = "1480";
+    const DEFAULT_LIFF_ID = "2012902699-oBAUact6";
     const BRANCH_LABELS = {
       "1480": "1480 RBS-Surin FL.2"
     };
@@ -428,6 +430,15 @@
       <option value="">⏳ กำลังโหลดรายชื่อตำแหน่ง...</option>
     </select>
 
+    <div style="display:flex; align-items:center; gap:10px; margin:14px 0 12px;">
+      <div style="flex:1; height:1px; background:var(--border);"></div>
+      <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">หรือ</span>
+      <div style="flex:1; height:1px; background:var(--border);"></div>
+    </div>
+    <button type="button" id="btnLineLogin" onclick="startLineLogin()" style="width:100%; background:#06C755; color:#FFFFFF; border:none; padding:13px; border-radius:14px; font-size:0.98rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+      <span>💬</span><span>เข้าสู่ระบบด้วย LINE</span>
+    </button>
+
 
   </div>
 </div>
@@ -448,8 +459,8 @@
     <input type="password" inputmode="numeric" id="authConfirmPinInput" placeholder="กรอก PIN ซ้ำ" maxlength="8" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitSetupPin()">
 
     <div style="display:flex; gap:10px; margin-top:8px;">
-      <button class="btn-full btn-secondary" style="margin-top:0;" onclick="closeAuthModal('authSetupModal')">ยกเลิก</button>
-      <button class="btn-full" style="margin-top:0; flex:1.5;" id="btnSetupPin" onclick="submitSetupPin()">ยืนยัน & เข้าสู่ระบบ</button>
+      <button class="btn-full btn-secondary" style="margin-top:0; flex:1;" onclick="closeAuthModal('authSetupModal')">ยกเลิก</button>
+      <button class="btn-full" style="margin-top:0; flex:1;" id="btnSetupPin" onclick="submitSetupPin()">ยืนยัน & เข้าสู่ระบบ</button>
     </div>
   </div>
 </div>
@@ -477,8 +488,8 @@
     </div>
 
     <div style="display:flex; gap:10px;">
-      <button class="btn-full btn-secondary" style="margin-top:0;" onclick="closeAuthModal('authPinModal')">ยกเลิก</button>
-      <button class="btn-full" style="margin-top:0; flex:1.5;" id="btnLoginPin" onclick="submitLoginPin()">เข้าสู่ระบบ</button>
+      <button class="btn-full btn-secondary" style="margin-top:0; flex:1;" onclick="closeAuthModal('authPinModal')">ยกเลิก</button>
+      <button class="btn-full" style="margin-top:0; flex:1;" id="btnLoginPin" onclick="submitLoginPin()">เข้าสู่ระบบ</button>
     </div>
     <p style="font-size:0.78rem; color:var(--text-muted); text-align:center; margin:10px 0 0;">ลืม PIN? ติดต่อ Manager / พนักงาน Jaymart เพื่อรีเซ็ต</p>
   </div>
@@ -753,7 +764,11 @@
 
 <script>
   const SESSION_KEY = "jm_shift_session_v1";
+  const LINE_SESSION_KEY = "jm_shift_line_session_v1";
+  const LINE_PENDING_POS_KEY = "jm_shift_pending_pos_v1";
   const THEME_KEY = "jm_shift_theme_v1";
+  let activeLiffId = DEFAULT_LIFF_ID;
+  let liffReady = false;
   let currentBranchCode = DEFAULT_BRANCH_CODE;
   let currentUser = null;
   let sessionToken = null;
@@ -845,21 +860,78 @@
     document.getElementById("entryMonth").value = ym;
     updateDashMonthTitle();
 
-    const saved = sessionStorage.getItem(SESSION_KEY);
-    if (saved) {
+    // 1. เริ่มต้น LIFF SDK (หากเปิดผ่านลิงก์ LIFF หรือเคยเชื่อม LINE ไว้)
+    try {
+      if (typeof liff !== "undefined") {
+        await liff.init({ liffId: activeLiffId });
+        liffReady = true;
+      }
+    } catch (e) {
+      console.warn("LIFF init skipped:", e);
+    }
+
+    // 2. กรณีกลับมาจาก liff.login() หลังเลือกตำแหน่งไว้แล้ว
+    const pendingPos = sessionStorage.getItem(LINE_PENDING_POS_KEY);
+    if (liffReady && liff.isLoggedIn() && pendingPos) {
+      sessionStorage.removeItem(LINE_PENDING_POS_KEY);
       try {
-        const parsed = JSON.parse(saved);
+        const res = await callGasApi("linkAndLoginWithLine", {
+          idToken: liff.getIDToken(),
+          accessToken: liff.getAccessToken(),
+          selectedPosition: pendingPos,
+          year: today.getFullYear(),
+          month: today.getMonth() + 1
+        });
+        if (res.success) {
+          onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line");
+          return;
+        } else {
+          clearSessionAndShowAuth(res.msg || "เชื่อมต่อ LINE ไม่สำเร็จ");
+          return;
+        }
+      } catch (e) {
+        clearSessionAndShowAuth("เชื่อมต่อ LINE ไม่สำเร็จ: " + e.message);
+        return;
+      }
+    }
+
+    // 3. ตรวจสอบ Session ที่จำไว้ (LINE ถาวรใน localStorage หรือ PIN ชั่วคราวใน sessionStorage)
+    const savedLine = localStorage.getItem(LINE_SESSION_KEY);
+    const savedPin = sessionStorage.getItem(SESSION_KEY);
+    const rawSaved = savedLine || savedPin;
+    const savedMethod = savedLine ? "line" : "pin";
+    if (rawSaved) {
+      try {
+        const parsed = JSON.parse(rawSaved);
         if (parsed.token && parsed.exp && Date.now() < parsed.exp) {
           sessionToken = parsed.token;
           if (parsed.branch) currentBranchCode = parsed.branch;
           const res = await callGasApi("verifySession", { year: today.getFullYear(), month: today.getMonth() + 1 });
           if (res.success) {
-            onLoginSuccess(res.user, res.settings, res.pendingCount, parsed.token, parsed.exp, res.dashboardData);
+            onLoginSuccess(res.user, res.settings, res.pendingCount, parsed.token, parsed.exp, res.dashboardData, savedMethod);
             return;
           }
         }
       } catch (e) {
         console.warn("Session restore failed:", e);
+      }
+    }
+
+    // 4. หากเปิดผ่านลิงก์ LIFF และเคยเชื่อมข้อมูลในชีตแล้ว -> เข้าระบบอัตโนมัติเลย
+    if (liffReady && (liff.isInClient() || liff.isLoggedIn())) {
+      try {
+        const res = await callGasApi("autoLoginWithLiff", {
+          idToken: liff.getIDToken(),
+          accessToken: liff.getAccessToken(),
+          year: today.getFullYear(),
+          month: today.getMonth() + 1
+        });
+        if (res.success) {
+          onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line");
+          return;
+        }
+      } catch (e) {
+        console.warn("LIFF auto-login skipped:", e);
       }
     }
     clearSessionAndShowAuth();
@@ -876,6 +948,7 @@
     sessionToken = null;
     currentUser = null;
     sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(LINE_SESSION_KEY);
     if (badgeIntervalId) { clearInterval(badgeIntervalId); badgeIntervalId = null; }
     document.getElementById("mainApp").style.display = "none";
     document.getElementById("authScreen").style.display = "flex";
@@ -930,6 +1003,7 @@
         return iA - iB;
       });
       window.allBranchPositions = sorted;
+      if (res.liffId) activeLiffId = res.liffId;
       window.branchAuthMap = {};
       (res.items || []).forEach(it => { window.branchAuthMap[it.position] = it; });
       sel.innerHTML = '<option value="">-- เลือกตำแหน่ง / แบรนด์ของท่าน --</option>';
@@ -1056,11 +1130,54 @@
     }
   }
 
-  function onLoginSuccess(user, settings, pendingCount, token, exp, initialDashData) {
+  async function startLineLogin() {
+    showAuthError("");
+    const pos = document.getElementById("authPositionSelect").value;
+    if (!pos) {
+      return showAuthError("❌ กรุณาเลือกตำแหน่ง / แบรนด์ของท่านก่อนกดเข้าสู่ระบบด้วย LINE");
+    }
+    if (!liffReady || typeof liff === "undefined") {
+      return showAuthError("❌ ไม่สามารถเชื่อมต่อ LINE LIFF ได้ในขณะนี้ กรุณาเข้าผ่าน PIN แทน");
+    }
+    const btn = document.getElementById("btnLineLogin");
+    btn.disabled = true;
+    try {
+      if (!liff.isLoggedIn()) {
+        sessionStorage.setItem(LINE_PENDING_POS_KEY, pos);
+        liff.login({ redirectUri: window.location.href });
+        return;
+      }
+      const today = new Date();
+      const res = await callGasApi("linkAndLoginWithLine", {
+        idToken: liff.getIDToken(),
+        accessToken: liff.getAccessToken(),
+        selectedPosition: pos,
+        year: today.getFullYear(),
+        month: today.getMonth() + 1
+      });
+      if (res.success) {
+        onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line");
+      } else {
+        showAuthError(res.msg || "เชื่อมต่อ LINE ไม่สำเร็จ");
+      }
+    } catch (e) {
+      showAuthError("เกิดข้อผิดพลาด: " + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function onLoginSuccess(user, settings, pendingCount, token, exp, initialDashData, loginMethod = "pin") {
     currentUser = user;
     sessionToken = token;
     globalSettings = settings || { work: [], leave: [] };
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: token, exp: exp, branch: currentBranchCode }));
+    const sessData = JSON.stringify({ token: token, exp: exp, branch: currentBranchCode });
+    if (loginMethod === "line") {
+      localStorage.setItem(LINE_SESSION_KEY, sessData);
+      sessionStorage.removeItem(SESSION_KEY);
+    } else {
+      sessionStorage.setItem(SESSION_KEY, sessData);
+    }
 
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
