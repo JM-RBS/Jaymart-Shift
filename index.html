@@ -398,8 +398,16 @@
 </head>
 <body>
 
+<!-- ==================== BOOT SPLASH ==================== -->
+<div id="bootSplash" class="auth-screen" style="flex-direction:column; gap:14px;">
+  <div class="auth-logo" style="margin-bottom:0;">
+    <div class="badge" style="font-size:1.25rem; padding:10px 22px;">JAYMART SHIFT</div>
+  </div>
+  <div style="font-size:0.95rem; color:var(--text-muted); font-weight:600;">⏳ กำลังตรวจสอบการเข้าสู่ระบบ...</div>
+</div>
+
 <!-- ==================== AUTH SCREEN ==================== -->
-<div id="authScreen" class="auth-screen">
+<div id="authScreen" class="auth-screen" style="display:none;">
   <button class="auth-theme-btn" id="authThemeBtn" onclick="toggleTheme()">🌙 โหมดดำ</button>
 
   <div class="auth-card">
@@ -840,7 +848,7 @@
   // ==========================================
   // API Helper
   // ==========================================
-  async function callGasApi(action, payload = {}) {
+  async function callGasApi(action, payload = {}, silentAuth = false) {
     const body = Object.assign({ action: action, sessionToken: sessionToken }, payload);
     const res = await fetch(GAS_API_URL, {
       method: "POST",
@@ -849,7 +857,7 @@
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
-    if (data && data.authError) {
+    if (data && data.authError && !silentAuth) {
       clearSessionAndShowAuth("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
       throw new Error(data.msg || "Auth error");
     }
@@ -914,7 +922,7 @@
         if (parsed.token && parsed.exp && Date.now() < parsed.exp) {
           sessionToken = parsed.token;
           if (parsed.branch) currentBranchCode = parsed.branch;
-          const res = await callGasApi("verifySession", { year: today.getFullYear(), month: today.getMonth() + 1 });
+          const res = await callGasApi("verifySession", { year: today.getFullYear(), month: today.getMonth() + 1 }, true);
           if (res.success) {
             onLoginSuccess(res.user, res.settings, res.pendingCount, parsed.token, parsed.exp, res.dashboardData, savedMethod);
             return;
@@ -958,6 +966,7 @@
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(LINE_SESSION_KEY);
     if (badgeIntervalId) { clearInterval(badgeIntervalId); badgeIntervalId = null; }
+    document.getElementById("bootSplash").style.display = "none";
     document.getElementById("mainApp").style.display = "none";
     document.getElementById("authScreen").style.display = "flex";
     closeModal("authSetupModal");
@@ -1198,6 +1207,7 @@
       sessionStorage.setItem(SESSION_KEY, sessData);
     }
 
+    document.getElementById("bootSplash").style.display = "none";
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("heroBranchSub").innerText = "สาขา " + formatBranchLabel(currentBranchCode);
