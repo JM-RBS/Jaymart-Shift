@@ -430,14 +430,6 @@
       <option value="">⏳ กำลังโหลดรายชื่อตำแหน่ง...</option>
     </select>
 
-    <div style="display:flex; align-items:center; gap:10px; margin:14px 0 12px;">
-      <div style="flex:1; height:1px; background:var(--border);"></div>
-      <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">หรือ</span>
-      <div style="flex:1; height:1px; background:var(--border);"></div>
-    </div>
-    <button type="button" id="btnLineLogin" onclick="startLineLogin()" style="width:100%; background:#06C755; color:#FFFFFF; border:none; padding:13px; border-radius:14px; font-size:0.98rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-      <span>💬</span><span>เข้าสู่ระบบด้วย LINE</span>
-    </button>
 
 
   </div>
@@ -462,6 +454,14 @@
       <button class="btn-full btn-secondary" style="margin-top:0; flex:1;" onclick="closeAuthModal('authSetupModal')">ยกเลิก</button>
       <button class="btn-full" style="margin-top:0; flex:1;" id="btnSetupPin" onclick="submitSetupPin()">ยืนยัน & เข้าสู่ระบบ</button>
     </div>
+    <div style="display:flex; align-items:center; gap:10px; margin:14px 0 10px;">
+      <div style="flex:1; height:1px; background:var(--border);"></div>
+      <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">หรือ</span>
+      <div style="flex:1; height:1px; background:var(--border);"></div>
+    </div>
+    <button type="button" class="btn-line-login" onclick="startLineLogin()" style="width:100%; background:#06C755; color:#FFFFFF; border:none; padding:13px; border-radius:14px; font-size:0.96rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+      <span>💬</span><span>เข้าสู่ระบบด้วย LINE</span>
+    </button>
   </div>
 </div>
 
@@ -491,6 +491,14 @@
       <button class="btn-full btn-secondary" style="margin-top:0; flex:1;" onclick="closeAuthModal('authPinModal')">ยกเลิก</button>
       <button class="btn-full" style="margin-top:0; flex:1;" id="btnLoginPin" onclick="submitLoginPin()">เข้าสู่ระบบ</button>
     </div>
+    <div style="display:flex; align-items:center; gap:10px; margin:14px 0 10px;">
+      <div style="flex:1; height:1px; background:var(--border);"></div>
+      <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">หรือ</span>
+      <div style="flex:1; height:1px; background:var(--border);"></div>
+    </div>
+    <button type="button" class="btn-line-login" onclick="startLineLogin()" style="width:100%; background:#06C755; color:#FFFFFF; border:none; padding:13px; border-radius:14px; font-size:0.96rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+      <span>💬</span><span>เข้าสู่ระบบด้วย LINE</span>
+    </button>
     <p style="font-size:0.78rem; color:var(--text-muted); text-align:center; margin:10px 0 0;">ลืม PIN? ติดต่อ Manager / พนักงาน Jaymart เพื่อรีเซ็ต</p>
   </div>
 </div>
@@ -1130,17 +1138,26 @@
     }
   }
 
+  function showActiveAuthError(msg) {
+    if (document.getElementById("authPinModal").style.display === "flex") {
+      showModalError("authPinError", msg);
+    } else if (document.getElementById("authSetupModal").style.display === "flex") {
+      showModalError("authSetupError", msg);
+    } else {
+      showAuthError(msg);
+    }
+  }
+
   async function startLineLogin() {
-    showAuthError("");
-    const pos = document.getElementById("authPositionSelect").value;
+    showActiveAuthError("");
+    const pos = authTempPos || document.getElementById("authPositionSelect").value;
     if (!pos) {
-      return showAuthError("❌ กรุณาเลือกตำแหน่ง / แบรนด์ของท่านก่อนกดเข้าสู่ระบบด้วย LINE");
+      return showActiveAuthError("❌ กรุณาเลือกตำแหน่ง / แบรนด์ของท่านก่อนกดเข้าสู่ระบบด้วย LINE");
     }
     if (!liffReady || typeof liff === "undefined") {
-      return showAuthError("❌ ไม่สามารถเชื่อมต่อ LINE LIFF ได้ในขณะนี้ กรุณาเข้าผ่าน PIN แทน");
+      return showActiveAuthError("❌ ไม่สามารถเชื่อมต่อ LINE LIFF ได้ในขณะนี้ กรุณาเข้าผ่าน PIN แทน");
     }
-    const btn = document.getElementById("btnLineLogin");
-    btn.disabled = true;
+    document.querySelectorAll(".btn-line-login").forEach(b => b.disabled = true);
     try {
       if (!liff.isLoggedIn()) {
         sessionStorage.setItem(LINE_PENDING_POS_KEY, pos);
@@ -1156,14 +1173,16 @@
         month: today.getMonth() + 1
       });
       if (res.success) {
+        closeModal("authPinModal");
+        closeModal("authSetupModal");
         onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line");
       } else {
-        showAuthError(res.msg || "เชื่อมต่อ LINE ไม่สำเร็จ");
+        showActiveAuthError(res.msg || "เชื่อมต่อ LINE ไม่สำเร็จ");
       }
     } catch (e) {
-      showAuthError("เกิดข้อผิดพลาด: " + e.message);
+      showActiveAuthError("เกิดข้อผิดพลาด: " + e.message);
     } finally {
-      btn.disabled = false;
+      document.querySelectorAll(".btn-line-login").forEach(b => b.disabled = false);
     }
   }
 
