@@ -6,6 +6,8 @@
   <title>Jaymart Shift · 1480 RBS-Surin FL.2</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxEeT88cp3HWwPwvo1VI8xo2l2dInsecLf0wi7IEmNAFdGdDN4OMMUGppLceaeg8LbE4g/exec";
     const DEFAULT_BRANCH_CODE = "1480";
@@ -374,6 +376,26 @@
     .req-item { background: var(--surface-2); border-radius: 14px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.92rem; gap: 10px; }
 
     #print-area { display: none; }
+    #print-area.pdf-capturing {
+      display: block !important; position: fixed; left: -99999px; top: 0;
+      width: 794px; background: #FFFFFF !important; color: #000000 !important;
+      padding: 18px 20px; z-index: -1;
+    }
+    #print-area.pdf-capturing .p-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
+    #print-area.pdf-capturing .p-header h1 { font-size: 16px; margin: 0; color: #000; font-weight: bold; }
+    #print-area.pdf-capturing .p-header p { font-size: 11px; margin: 0; color: #333; }
+    #print-area.pdf-capturing .p-header-right { font-size: 11px; text-align: right; color: #000; }
+    #print-area.pdf-capturing .p-rules { font-size: 10px; margin-bottom: 6px; color: #000; }
+    #print-area.pdf-capturing .p-legend { font-size: 10px; margin-bottom: 8px; color: #000; }
+    #print-area.pdf-capturing .p-badge { padding: 2px 6px; border: 1px solid #000; border-radius: 4px; font-weight: bold; margin-right: 4px; display: inline-block; color: #000; }
+    #print-area.pdf-capturing .p-staff-box { display: flex; flex-wrap: wrap; font-size: 10px; border: 1px dashed #000; padding: 6px 8px; border-radius: 6px; margin-bottom: 12px; color: #000; }
+    #print-area.pdf-capturing .p-staff-title { width: 100%; font-weight: bold; border-bottom: 1px solid #ccc; padding-bottom: 3px; margin-bottom: 4px; color: #000; }
+    #print-area.pdf-capturing .p-staff-item { width: 33.33%; box-sizing: border-box; padding: 1px 0; color: #000; }
+    #print-area.pdf-capturing .p-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; border: 1.5px solid #000; background: #FFF; }
+    #print-area.pdf-capturing .p-table th { border: 1px solid #000; padding: 4px 2px; background: #E5E5EA !important; font-size: 10px; text-align: center; color: #000; position: static; }
+    #print-area.pdf-capturing .p-table td { border: 1px solid #000; padding: 3px 2px; font-size: 9px; text-align: center; color: #000; background: #FFF; }
+    #print-area.pdf-capturing .p-name-col { text-align: left !important; font-weight: bold; width: 18%; padding-left: 4px !important; }
+    #print-area.pdf-capturing .p-status-box { border: 1px solid #000; padding: 2px 3px; font-weight: bold; border-radius: 3px; color: #000; margin: 0 auto; line-height: 1.15; width: 95%; white-space: nowrap; }
     @media print {
       .auth-screen, .hero-header, .floating-nav-wrap, .view-section, .modal-overlay { display: none !important; }
       body { background: white !important; margin: 0 !important; padding: 0 !important; color: black !important; }
@@ -2145,7 +2167,7 @@
   // ==========================================
   // PDF Print
   // ==========================================
-  function generateTruePDF() {
+  async function generateTruePDF() {
     let dataArr = window.cachedDashboardData;
     if (!dataArr || dataArr.length === 0) return alert("ไม่พบข้อมูลตารางของเดือนนี้ กรุณารอโหลดข้อมูลก่อนครับ");
 
@@ -2159,14 +2181,14 @@
     if (globalSettings && globalSettings.leave) globalSettings.leave.forEach(l => pdfShortTexts[l.name] = { short: (l.name.includes('หยุด') ? 'หยุด' : l.name.substring(0, 6)), bg: l.color });
     if (globalSettings && globalSettings.work) globalSettings.work.forEach(w => pdfShortTexts[w.name] = { short: w.name, bg: w.color });
 
-    let pdfHtml = `<div class="p-header"><div><h1>ตารางเวรและวันหยุดพนักงาน</h1><p>(Staff Shift Management)</p></div><div class="p-header-right">สาขา ${formatBranchLabel(currentBranchCode)}<br>ประจำเดือน ${monthName}</div></div><div class="p-rules"><strong>⚠️ กฎ:</strong> 1. ปิดระบบวันที่ 5 | 2. PC ห้ามหยุด ส-อา | 3. สลับหยุดกับคนหยุดประจำเท่านั้น</div><div class="p-legend"><strong>สัญลักษณ์:</strong>`;
+    let pdfHtml = `<div class="pdf-block-head"><div class="p-header"><div><h1>ตารางเวรและวันหยุดพนักงาน</h1><p>(Staff Shift Management)</p></div><div class="p-header-right">สาขา ${formatBranchLabel(currentBranchCode)}<br>ประจำเดือน ${monthName}</div></div><div class="p-rules"><strong>⚠️ กฎ:</strong> 1. ปิดระบบวันที่ 5 | 2. PC ห้ามหยุด ส-อา | 3. สลับหยุดกับคนหยุดประจำเท่านั้น</div><div class="p-legend"><strong>สัญลักษณ์:</strong>`;
     Object.keys(pdfShortTexts).forEach(key => { pdfHtml += `<span class="p-badge" style="background:${pdfShortTexts[key].bg} !important;">${pdfShortTexts[key].short}</span>`; });
     pdfHtml += `</div><div class="p-staff-box"><div class="p-staff-title">รายชื่อพนักงาน</div>`;
     dataArr.forEach(staff => {
       let shortPos = staff.position.replace(" (ตัวแทนจำหน่าย Apple)", "").replace("Promoter ", "");
       pdfHtml += `<div class="p-staff-item">• <strong>${staff.name}</strong> <span style="font-size:8px;">(${shortPos})</span></div>`;
     });
-    pdfHtml += `</div>`;
+    pdfHtml += `</div></div>`;
 
     let chunks = [];
     for (let i = 1; i <= daysInMonth; i += 8) { let chunk = []; for (let j = i; j < i + 8 && j <= daysInMonth; j++) chunk.push(j); chunks.push(chunk); }
@@ -2188,8 +2210,63 @@
       });
       pdfHtml += `</tbody></table>`;
     });
-    document.getElementById("print-area").innerHTML = pdfHtml;
-    setTimeout(() => { window.print(); }, 300);
+
+    const printArea = document.getElementById("print-area");
+    printArea.innerHTML = pdfHtml;
+
+    const pdfBtn = Array.from(document.querySelectorAll(".fnav-btn")).find(b => b.innerText.includes("PDF"));
+    const oldLbl = pdfBtn ? pdfBtn.querySelector(".lbl").innerText : "โหลด PDF";
+    if (pdfBtn) { pdfBtn.disabled = true; pdfBtn.querySelector(".lbl").innerText = "กำลังสร้าง..."; }
+
+    try {
+      if (typeof html2canvas === "undefined" || typeof window.jspdf === "undefined") {
+        setTimeout(() => window.print(), 200);
+        return;
+      }
+      printArea.classList.add("pdf-capturing");
+      await new Promise(r => setTimeout(r, 120));
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageW = 210, pageH = 297, margin = 8;
+      const usableW = pageW - margin * 2;
+      let curY = margin;
+
+      const blocks = [printArea.querySelector(".pdf-block-head"), ...Array.from(printArea.querySelectorAll(".p-table"))];
+      for (let idx = 0; idx < blocks.length; idx++) {
+        const el = blocks[idx];
+        if (!el) continue;
+        const canvas = await html2canvas(el, { scale: 2, backgroundColor: "#FFFFFF", useCORS: true });
+        const imgData = canvas.toDataURL("image/jpeg", 0.94);
+        const imgH = (canvas.height * usableW) / canvas.width;
+        if (curY + imgH > pageH - margin && curY > margin) {
+          doc.addPage();
+          curY = margin;
+        }
+        doc.addImage(imgData, "JPEG", margin, curY, usableW, imgH);
+        curY += imgH + 3;
+      }
+
+      const filename = `Jaymart_Shift_${ym[0]}-${ym[1]}.pdf`;
+      const isLineBrowser = (liffReady && liff.isInClient()) || /Line/i.test(navigator.userAgent);
+      const pdfBlob = doc.output("blob");
+      const pdfFile = new File([pdfBlob], filename, { type: "application/pdf" });
+
+      if (isLineBrowser && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        try {
+          await navigator.share({ files: [pdfFile], title: filename });
+        } catch (shareErr) {
+          if (shareErr.name !== "AbortError") doc.save(filename);
+        }
+      } else {
+        doc.save(filename);
+      }
+    } catch (err) {
+      alert("สร้าง PDF ไม่สำเร็จ: " + err.message);
+    } finally {
+      printArea.classList.remove("pdf-capturing");
+      if (pdfBtn) { pdfBtn.disabled = false; pdfBtn.querySelector(".lbl").innerText = oldLbl; }
+    }
   }
 </script>
 </body>
