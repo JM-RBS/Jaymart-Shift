@@ -161,9 +161,32 @@
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 20px; padding: 8px 10px;
       box-shadow: var(--shadow);
-      display: flex; align-items: center; justify-content: center; gap: 4px;
-      overflow-x: auto; scrollbar-width: none;
+      display: flex; align-items: center; justify-content: flex-start; gap: 4px;
+      overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
     }
+    @media (min-width: 780px) {
+      .floating-nav { justify-content: center; }
+    }
+    @keyframes bellShake {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(14deg); }
+      30% { transform: rotate(-14deg); }
+      45% { transform: rotate(10deg); }
+      60% { transform: rotate(-10deg); }
+      75% { transform: rotate(4deg); }
+    }
+    .fnav-btn.alerting .ico {
+      display: inline-block;
+      animation: bellShake 1.1s ease-in-out infinite;
+      transform-origin: top center;
+    }
+    .fnav-red-dot {
+      position: absolute; top: 4px; right: 10px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #FF1E38; border: 2px solid var(--surface);
+      display: none;
+    }
+    .fnav-btn.alerting .fnav-red-dot { display: block; }
     .floating-nav::-webkit-scrollbar { display: none; }
 
     .fnav-btn {
@@ -552,12 +575,16 @@
       <button class="fnav-btn" id="btnEntry" onclick="showEntry()">
         <span class="ico">📅</span><span class="lbl">ตารางกะ</span>
       </button>
-      <button class="fnav-btn staff-only" id="btnNotify" onclick="showNotifications()" style="display:none;">
+      <button class="fnav-btn" id="btnNotify" onclick="showNotifications()">
         <span class="ico">🔔</span><span class="lbl">แจ้งเตือน</span>
         <span id="notifyBadge" class="fnav-badge"></span>
       </button>
-      <button class="fnav-btn" onclick="openModal('balanceModal')">
+      <button class="fnav-btn staff-only" id="btnBalance" onclick="openBalanceModal()" style="display:none;">
         <span class="ico">📊</span><span class="lbl">เช็คกะ</span>
+        <span id="balanceDot" class="fnav-red-dot"></span>
+      </button>
+      <button class="fnav-btn" id="btnReport" onclick="openEditReportModal()">
+        <span class="ico">🏆</span><span class="lbl">รีพอร์ต</span>
       </button>
       <button class="fnav-btn" onclick="generateTruePDF()">
         <span class="ico">📥</span><span class="lbl">โหลด PDF</span>
@@ -566,7 +593,7 @@
         <span class="ico">⚙️</span><span class="lbl">ตั้งค่ากะ</span>
       </button>
       <button class="fnav-btn staff-only" onclick="openPinResetModal()" style="display:none;">
-        <span class="ico">🔑</span><span class="lbl">รีเซ็ต PIN</span>
+        <span class="ico">🔑</span><span class="lbl">จัดการพนักงาน</span>
       </button>
       <div class="fnav-divider"></div>
       <button class="fnav-btn" id="mainThemeBtn" onclick="toggleTheme()">
@@ -689,8 +716,13 @@
   <!-- NOTIFICATIONS -->
   <div id="view-notify" class="view-section">
     <div class="card">
-      <h2 style="font-size: 1.3rem; margin-top:0;">🔔 คำขออนุมัติ (ตารางกะ & ข้อมูลส่วนตัว)</h2>
+      <h2 style="font-size: 1.3rem; margin-top:0;">🔔 คำขอรออนุมัติ (ตารางกะ & ข้อมูลส่วนตัว)</h2>
+      <div id="notifyReadOnlyHint" style="display:none; background:var(--jm-red-soft); padding:10px 12px; border-radius:10px; font-size:0.85rem; margin-bottom:12px;">
+        👁️ คุณอยู่ในโหมดดูสถานะคำขออย่างเดียว (เฉพาะพนักงาน Jaymart เท่านั้นที่อนุมัติได้)
+      </div>
       <div id="reqListContainer">กำลังโหลดคำขอ...</div>
+      <h3 style="font-size:1.05rem; margin:20px 0 10px; padding-top:14px; border-top:1px solid var(--border);">📜 ประวัติการพิจารณาคำขอ</h3>
+      <div id="reqHistoryContainer">กำลังโหลดประวัติ...</div>
     </div>
   </div>
 </div>
@@ -743,7 +775,7 @@
     <h3 style="color:var(--jm-red); font-size: 1.25rem; margin-top: 0;">🔒 ตรวจสอบคำขอ</h3>
     <p style="font-size:0.94rem; color:var(--text-muted); margin-bottom: 10px;">คำขอของ <strong id="modalTarget" style="color:var(--text-main);"></strong></p>
     <div class="diff-box" id="diffContainer" style="border: 1px solid var(--border); background: var(--surface-2);"></div>
-    <div style="display:flex; gap:10px; margin-top:14px;">
+    <div id="approvalActionBtns" style="display:flex; gap:10px; margin-top:14px;">
       <button class="btn-full btn-secondary" id="btnRejectSubmit" style="margin-top:0;" onclick="submitApproval('reject')">ไม่อนุมัติ</button>
       <button class="btn-full" id="btnApproveSubmit" style="margin-top:0;" onclick="submitApproval('approve')">อนุมัติ</button>
     </div>
@@ -784,11 +816,20 @@
 </div>
 
 <div class="modal-overlay" id="pinResetModal">
-  <div class="modal-content" style="text-align:left;">
-    <h3 style="color:var(--jm-red); margin-top:0; text-align:center;">🔑 รีเซ็ต PIN พนักงาน</h3>
-    <p style="font-size:0.86rem; color:var(--text-muted); text-align:center;">เมื่อรีเซ็ตแล้ว เจ้าตัวจะต้องยืนยันเบอร์โทรและตั้ง PIN ใหม่ในครั้งถัดไป</p>
+  <div class="modal-content" style="text-align:left; max-width:560px;">
+    <h3 style="color:var(--jm-red); margin-top:0; text-align:center;">🔑 จัดการสิทธิ์ & รีเซ็ตพนักงาน</h3>
+    <p style="font-size:0.85rem; color:var(--text-muted); text-align:center;">รีเซ็ต PIN เพื่อให้ตั้งใหม่ หรือกดลบข้อมูลเพื่อล้างจากชีตให้ลงทะเบียนใหม่อีกครั้ง</p>
     <div class="diff-box" id="pinResetList" style="padding:4px;">กำลังโหลดรายชื่อ...</div>
     <button class="btn-full btn-secondary" onclick="closeModal('pinResetModal')">ปิดหน้าต่าง</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editReportModal">
+  <div class="modal-content" style="text-align:left; max-width:540px;">
+    <h3 style="color:var(--jm-red); margin-top:0; text-align:center;">🏆 รีพอร์ตผู้แก้ไขตารางกะประจำเดือน</h3>
+    <p id="editReportSub" style="font-size:0.86rem; color:var(--text-muted); text-align:center; margin-top:0;"></p>
+    <div class="diff-box" id="editReportBody" style="padding:4px;">กำลังโหลดรีพอร์ต...</div>
+    <button class="btn-full btn-secondary" onclick="closeModal('editReportModal')">ปิดหน้าต่าง</button>
   </div>
 </div>
 
@@ -889,8 +930,16 @@
   // ==========================================
   // Initialization & Auto-Load Branch 1480
   // ==========================================
+  let pendingDeepLinkReqId = null;
+
   window.onload = async function() {
     applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    const urlParams = new URLSearchParams(window.location.search);
+    const qReqId = urlParams.get("openReqId");
+    if (qReqId) {
+      sessionStorage.setItem("jm_open_req_id", qReqId);
+    }
+    pendingDeepLinkReqId = sessionStorage.getItem("jm_open_req_id");
 
     let today = new Date();
     let ym = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, '0');
@@ -921,7 +970,7 @@
           month: today.getMonth() + 1
         });
         if (res.success) {
-          onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line");
+          onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line", res.monthlyBanner);
           return;
         } else {
           clearSessionAndShowAuth(res.msg || "เชื่อมต่อ LINE ไม่สำเร็จ");
@@ -946,7 +995,7 @@
           if (parsed.branch) currentBranchCode = parsed.branch;
           const res = await callGasApi("verifySession", { year: today.getFullYear(), month: today.getMonth() + 1 }, true);
           if (res.success) {
-            onLoginSuccess(res.user, res.settings, res.pendingCount, parsed.token, parsed.exp, res.dashboardData, savedMethod);
+            onLoginSuccess(res.user, res.settings, res.pendingCount, parsed.token, parsed.exp, res.dashboardData, savedMethod, res.monthlyBanner);
             return;
           }
         }
@@ -965,7 +1014,7 @@
           month: today.getMonth() + 1
         });
         if (res.success) {
-          onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line");
+          onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line", res.monthlyBanner);
           return;
         }
       } catch (e) {
@@ -1206,7 +1255,7 @@
       if (res.success) {
         closeModal("authPinModal");
         closeModal("authSetupModal");
-        onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line");
+        onLoginSuccess(res.user, res.settings, res.pendingCount, res.sessionToken, res.sessionExpiry, res.dashboardData, "line", res.monthlyBanner);
       } else {
         showActiveAuthError(res.msg || "เชื่อมต่อ LINE ไม่สำเร็จ");
       }
@@ -1217,7 +1266,11 @@
     }
   }
 
-  function onLoginSuccess(user, settings, pendingCount, token, exp, initialDashData, loginMethod = "pin") {
+  let lastSeenPendingCount = -1;
+  let balanceAckSignature = "";
+  let currentBalanceSignature = "";
+
+  function onLoginSuccess(user, settings, pendingCount, token, exp, initialDashData, loginMethod = "pin", monthlyBanner = null) {
     currentUser = user;
     sessionToken = token;
     globalSettings = settings || { work: [], leave: [] };
@@ -1245,10 +1298,16 @@
     populateEntryPositions();
     renderLegend();
     updateBadgeUI(pendingCount || 0);
-    if (user.isStaff && !badgeIntervalId) {
-      badgeIntervalId = setInterval(updateBadgeCount, 30000);
-    }
+    if (badgeIntervalId) clearInterval(badgeIntervalId);
+    badgeIntervalId = setInterval(realtimeSyncLoop, 15000);
 
+    if (monthlyBanner && monthlyBanner.ranking && monthlyBanner.ranking.length > 0) {
+      const bKey = "jm_banner_" + monthlyBanner.year + "_" + monthlyBanner.month;
+      if (!localStorage.getItem(bKey)) {
+        localStorage.setItem(bKey, "1");
+        setTimeout(() => showEditReportData(monthlyBanner), 500);
+      }
+    }
     if (initialDashData) {
       resetNavButtons(); document.getElementById("btnDash").classList.add("active");
       document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
@@ -1257,6 +1316,16 @@
       renderDashboard(initialDashData);
     } else {
       showDashboard();
+    }
+
+    if (pendingDeepLinkReqId) {
+      const targetReqId = pendingDeepLinkReqId;
+      pendingDeepLinkReqId = null;
+      sessionStorage.removeItem("jm_open_req_id");
+      setTimeout(async () => {
+        await showNotifications();
+        openApprovalModal(targetReqId, "กำลังโหลดข้อมูล...");
+      }, 150);
     }
   }
 
@@ -1543,35 +1612,85 @@
   }
 
   async function showNotifications() {
-    if (!currentUser.isStaff) return;
     resetNavButtons(); document.getElementById("btnNotify").classList.add("active");
+    document.getElementById("btnNotify").classList.remove("alerting");
     document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
     document.getElementById("view-notify").classList.add('active-view');
+    document.getElementById("notifyReadOnlyHint").style.display = (currentUser && currentUser.isStaff) ? "none" : "block";
     document.getElementById("reqListContainer").innerHTML = "กำลังโหลด...";
+    document.getElementById("reqHistoryContainer").innerHTML = "กำลังโหลด...";
     try {
       const res = await callGasApi("getPendingRequests");
-      if (res.success) renderRequests(res.requests);
-      updateBadgeCount();
+      if (res.success) {
+        renderRequests(res.requests);
+        renderRequestHistory(res.history || []);
+        lastSeenPendingCount = (res.requests || []).length;
+        updateBadgeUI(lastSeenPendingCount, true);
+      }
     } catch (e) {
       document.getElementById("reqListContainer").innerHTML = "<p style='color:var(--jm-red);'>โหลดคำขอไม่สำเร็จ</p>";
     }
   }
 
-  function updateBadgeUI(count) {
+  function openBalanceModal() {
+    balanceAckSignature = currentBalanceSignature;
+    const btn = document.getElementById("btnBalance");
+    if (btn) btn.classList.remove("alerting");
+    openModal("balanceModal");
+  }
+
+  function updateBadgeUI(count, viewedNow = false) {
     let badge = document.getElementById("notifyBadge");
-    if (count > 0) { badge.innerText = count; badge.style.display = "inline-block"; }
-    else { badge.style.display = "none"; }
+    let btn = document.getElementById("btnNotify");
+    if (count > 0) {
+      badge.innerText = count;
+      badge.style.display = "inline-block";
+      if (!viewedNow && !document.getElementById("view-notify").classList.contains("active-view")) {
+        btn.classList.add("alerting");
+      }
+    } else {
+      badge.style.display = "none";
+      btn.classList.remove("alerting");
+    }
   }
 
   async function updateBadgeCount() {
-    if (!currentUser || !currentUser.isStaff) return;
+    if (!currentUser) return;
     try {
-      const res = await callGasApi("verifySession");
-      if (res.success) updateBadgeUI(res.pendingCount || 0);
+      const ym = document.getElementById("dashMonth").value.split("-");
+      const res = await callGasApi("getDashboardData", { year: ym[0], month: ym[1] }, true);
+      if (res.success) {
+        updateBadgeUI(res.pendingCount || 0);
+      }
     } catch (e) {}
   }
 
-  function renderDashboard(dataArr) {
+  async function realtimeSyncLoop() {
+    if (!currentUser || document.hidden) return;
+    try {
+      const ym = document.getElementById("dashMonth").value.split("-");
+      const res = await callGasApi("getDashboardData", { year: ym[0], month: ym[1] }, true);
+      if (!res.success) return;
+
+      updateBadgeUI(res.pendingCount || 0);
+      if (res.settings) globalSettings = res.settings;
+
+      const prevJson = JSON.stringify(window.cachedDashboardData || []);
+      const nextJson = JSON.stringify(res.data || []);
+      if (prevJson !== nextJson) {
+        renderDashboard(res.data, true);
+      }
+      if (document.getElementById("view-notify").classList.contains("active-view")) {
+        const reqRes = await callGasApi("getPendingRequests", {}, true);
+        if (reqRes.success) {
+          renderRequests(reqRes.requests);
+          renderRequestHistory(reqRes.history || []);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function renderDashboard(dataArr, isSilentSync = false) {
     let ym = document.getElementById("dashMonth").value.split("-");
     let daysInMonth = new Date(ym[0], ym[1], 0).getDate();
     let dayNames = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
@@ -1646,8 +1765,17 @@
     setDashboardView(dashboardViewMode);
 
     let box = document.getElementById("balanceContainer");
-    if (balanceWarnings.length > 0) box.innerHTML = balanceWarnings.join("");
-    else box.innerHTML = `<div style="text-align:center; padding:20px; color:#16A34A; font-weight:bold; font-size:1.05rem;">ตรวจสอบตารางกะเรียบร้อย<br>ไม่มีจุดที่ต้องแก้ไข ✅</div>`;
+    currentBalanceSignature = balanceWarnings.length + "|" + (balanceWarnings[0] || "");
+    const btnBal = document.getElementById("btnBalance");
+    if (balanceWarnings.length > 0) {
+      box.innerHTML = balanceWarnings.join("");
+      if (btnBal && currentBalanceSignature !== balanceAckSignature) {
+        btnBal.classList.add("alerting");
+      }
+    } else {
+      box.innerHTML = `<div style="text-align:center; padding:20px; color:#16A34A; font-weight:bold; font-size:1.05rem;">ตรวจสอบตารางกะเรียบร้อย<br>ไม่มีจุดที่ต้องแก้ไข ✅</div>`;
+      if (btnBal) btnBal.classList.remove("alerting");
+    }
   }
 
   // ==========================================
@@ -1952,8 +2080,9 @@
   // ==========================================
   function renderRequests(reqs) {
     let box = document.getElementById("reqListContainer");
-    if (!reqs || reqs.length === 0) return box.innerHTML = "<p style='text-align:center; color:var(--text-muted); font-size:1.02rem;'>ไม่มีคำขอค้างอยู่</p>";
+    if (!reqs || reqs.length === 0) return box.innerHTML = "<p style='text-align:center; color:var(--text-muted); font-size:1rem;'>ไม่มีคำขอค้างอยู่</p>";
     let html = "";
+    const isStaff = !!(currentUser && currentUser.isStaff);
     reqs.forEach(r => {
       let shortPosReq = r.position.replace(" (ตัวแทนจำหน่าย Apple)", "");
       let typeBadge = (r.reqType === "profile_update")
@@ -1964,7 +2093,25 @@
           <strong style="font-size:1rem;">${shortPosReq}</strong> ${typeBadge}<br>
           <span style="font-size:0.84rem; color:var(--text-muted);">${r.name} · เวลาส่ง: ${r.time}</span>
         </div>
-        <button class="btn-full" style="width:auto; padding:8px 14px; margin-top:0; font-size:0.86rem; flex:none;" onclick="openApprovalModal('${r.id}', '${shortPosReq} (${r.name})')">ตรวจสอบ</button>
+        <button class="btn-full" style="width:auto; padding:8px 14px; margin-top:0; font-size:0.84rem; flex:none;" onclick="openApprovalModal('${r.id}', '${shortPosReq} (${r.name})')">${isStaff ? "ตรวจสอบ" : "ดูรายละเอียด"}</button>
+      </div>`;
+    });
+    box.innerHTML = html;
+  }
+
+  function renderRequestHistory(history) {
+    let box = document.getElementById("reqHistoryContainer");
+    if (!history || history.length === 0) return box.innerHTML = "<p style='text-align:center; color:var(--text-muted); font-size:0.92rem;'>ยังไม่มีประวัติคำขอ</p>";
+    let html = "";
+    history.forEach(h => {
+      let shortPos = h.position.replace(" (ตัวแทนจำหน่าย Apple)", "");
+      let isApp = h.status.includes("อนุมัติแล้ว");
+      let badgeStyle = isApp ? "background:#DCFCE7; color:#166534;" : "background:var(--jm-red-soft); color:var(--jm-red);";
+      html += `<div class="req-item" style="padding:11px 14px;">
+        <div>
+          <strong>${shortPos}</strong> <span style="font-size:0.74rem; padding:2px 8px; border-radius:8px; font-weight:700; ${badgeStyle}">${h.status}</span><br>
+          <small style="color:var(--text-muted);">${h.type} (${h.month}/${h.year}) · ${h.name} · ${h.time}</small>
+        </div>
       </div>`;
     });
     box.innerHTML = html;
@@ -1974,6 +2121,7 @@
   async function openApprovalModal(id, targetName) {
     activeRequestId = id;
     document.getElementById("modalTarget").innerText = targetName;
+    document.getElementById("approvalActionBtns").style.display = (currentUser && currentUser.isStaff) ? "flex" : "none";
     document.getElementById("diffContainer").innerHTML = "<p style='text-align:center; color:var(--text-muted);'>⏳ กำลังเปรียบเทียบข้อมูล...</p>";
     openModal("approvalModal");
 
@@ -1981,6 +2129,7 @@
       const apiRes = await callGasApi("getScheduleDiff", { id: id });
       const res = apiRes.diff || {};
       if (res.error) return document.getElementById("diffContainer").innerHTML = `<p style="color:var(--jm-red);">${res.error}</p>`;
+      if (res.targetLabel) document.getElementById("modalTarget").innerText = res.targetLabel;
 
       if (res.reqType === "profile_update") {
         const oldP = res.oldProfile || {};
@@ -2142,15 +2291,68 @@
         const sub = item.name + (item.nickname ? ` (${item.nickname})` : "");
         html += `<div class="req-item" style="padding:12px;">
           <div><strong>${label}</strong><br><small style="color:var(--text-muted);">${sub || '-'}</small></div>
-          ${item.hasPin
-            ? `<button class="btn-full" style="width:auto; padding:7px 12px; margin-top:0; font-size:0.8rem; background:#111;" onclick="confirmResetPin('${item.position.replace(/'/g, "\\'")}')">รีเซ็ต PIN</button>`
-            : `<span style="font-size:0.8rem; color:var(--text-muted);">ยังไม่ตั้ง PIN</span>`}
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+            ${item.hasPin
+              ? `<button class="btn-full btn-secondary" style="width:auto; padding:6px 10px; margin-top:0; font-size:0.78rem;" onclick="confirmResetPin('${item.position.replace(/'/g, "\\'")}')">รีเซ็ต PIN</button>`
+              : `<span style="font-size:0.76rem; color:var(--text-muted);">ยังไม่ตั้ง PIN</span>`}
+            <button class="btn-full" style="width:auto; padding:6px 10px; margin-top:0; font-size:0.78rem;" onclick="confirmDeleteStaffReg('${item.position.replace(/'/g, "\\'")}')">🗑️ ลบลงทะเบียน</button>
+          </div>
         </div>`;
       });
       box.innerHTML = html;
     } catch (e) {
       box.innerHTML = "<p style='color:var(--jm-red);'>เกิดข้อผิดพลาด</p>";
     }
+  }
+
+  async function confirmDeleteStaffReg(targetPos) {
+    if (!confirm(`⚠️ ต้องการลบข้อมูลลงทะเบียนทั้งหมดของ "${targetPos}" ออกจากชีต (ทั้ง PIN และ LINE) เพื่อให้ลงทะเบียนใหม่อีกครั้งหรือไม่?`)) return;
+    try {
+      const res = await callGasApi("deleteStaffRegistration", { targetPosition: targetPos });
+      alert(res.msg);
+      if (res.success) openPinResetModal();
+    } catch (e) {
+      alert("❌ ข้อผิดพลาด: " + e.message);
+    }
+  }
+
+  async function openEditReportModal() {
+    openModal("editReportModal");
+    const ym = document.getElementById("dashMonth").value.split("-");
+    document.getElementById("editReportSub").innerText = "กำลังโหลดข้อมูล...";
+    document.getElementById("editReportBody").innerHTML = "<p style='text-align:center; color:var(--text-muted);'>⏳ กำลังจัดอันดับ...</p>";
+    try {
+      const res = await callGasApi("getEditReport", { year: ym[0], month: ym[1] });
+      if (res.success && res.report) showEditReportData(res.report);
+      else document.getElementById("editReportBody").innerHTML = "<p style='color:var(--jm-red);'>โหลดรีพอร์ตไม่สำเร็จ</p>";
+    } catch (e) {
+      document.getElementById("editReportBody").innerHTML = "<p style='color:var(--jm-red);'>เกิดข้อผิดพลาด: " + e.message + "</p>";
+    }
+  }
+
+  function showEditReportData(report) {
+    openModal("editReportModal");
+    const d = new Date(report.year, report.month - 1, 1);
+    const mName = d.toLocaleString('th-TH', { month: 'long', year: 'numeric' });
+    document.getElementById("editReportSub").innerText = `สรุปอันดับการแก้ไขตารางกะ ประจำเดือน ${mName} (สรุปทุกวันที่ 1 เวลา 10:30 น.)`;
+    const box = document.getElementById("editReportBody");
+    if (!report.ranking || report.ranking.length === 0) {
+      box.innerHTML = "<p style='text-align:center; color:var(--text-muted); padding:16px;'>ยังไม่มีประวัติการแก้ไขตารางในเดือนนี้</p>";
+      return;
+    }
+    let html = "";
+    report.ranking.forEach((r, idx) => {
+      const medal = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : `#${idx + 1}`));
+      const shortPos = r.position.replace(" (ตัวแทนจำหน่าย Apple)", "");
+      html += `<div class="req-item" style="padding:10px 14px;">
+        <div>
+          <strong style="font-size:0.98rem;">${medal} ${r.name}</strong><br>
+          <small style="color:var(--text-muted);">${shortPos} · แก้ตรง ${r.directEdits} / ส่งคำขอ ${r.requestEdits}</small>
+        </div>
+        <span style="background:var(--jm-red-soft); color:var(--jm-red); padding:4px 10px; border-radius:10px; font-weight:700; font-size:0.88rem; flex:none;">${r.totalEdits} ครั้ง</span>
+      </div>`;
+    });
+    box.innerHTML = html;
   }
 
   async function confirmResetPin(targetPos) {
